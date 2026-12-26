@@ -263,22 +263,22 @@ function paintCrew(ctx){
 $('crew').replaceChildren();$('here').replaceChildren()
 if(posNow&&posNow.k==map){
 
-let label=document.createElement('span');label.className='me';label.textContent='自分';$('here').append(label);sector(ctx,posNow,'#58baff',$('here'))
+sector(ctx,posNow,'#58baff',$('here'))
 }
 for(let m of members.values()){
 let p=m.pos;if(!p||p.k!=map)continue
 let el=document.createElement('div');el.className='mate';el.style.left=p.u*100+'%';el.style.top=p.v*100+'%';el.style.setProperty('--tone',m.color)
-let label=document.createElement('span');label.textContent=m.nick;el.append(label);$('crew').append(el);sector(ctx,p,m.color,el)
+$('crew').append(el);sector(ctx,p,m.color,el)
 }
 }
 function ribbon(){
 let r=$('teamRibbon');r.replaceChildren()
 $('teamOpen').textContent=party?'パーティ '+(members.size+1)+'人':'パーティ / 視野'
 if(!party)return
-r.append(teamState+' ・ '+party.nick+'（自分）')
+r.append(teamState)
 let rows=[]
 for(let m of members.values()){
-let p=m.pos,s=m.nick+' ｜ '+(p?names(p.k)+' '+new Date(p.time).toLocaleTimeString('ja-JP'):'未測位')
+let p=m.pos,s='● '+(p?names(p.k)+' '+new Date(p.time).toLocaleTimeString('ja-JP'):'未測位')
 rows.push(s);let b=document.createElement('button');b.textContent=s;b.style.color=m.color;b.disabled=!p||p.k!=map;b.onclick=()=>{x=(.5-p.u)*w;y=(.5-p.v)*h;draw()};r.append(b)
 }
 $('members').textContent=rows.join('  /  ')||'仲間の参加を待っています'
