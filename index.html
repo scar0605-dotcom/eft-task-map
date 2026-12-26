@@ -35,7 +35,7 @@
 <main><aside><div class=row><b id=count></b><button id=clear style="margin-left:auto">全解除</button></div>
 <input type=search id=query placeholder="タスク名・目的・地名を検索">
 <div class=row><select id=trader style="flex:1;min-width:0"><option value="">全トレーダー</option></select><select id=filter><option>このMAP</option><option>全MAP</option><option>選択中</option></select></div>
-<label style="font-size:12px;color:#acbfbe">並び順<select id=sort style="flex:1;padding:6px"><option value="">標準</option><option value="low">トレーダーLL 低い順</option><option value="high">トレーダーLL 高い順</option><option value="kana">五十音順（タスク名）</option><option value="abc">英字順（A → Z）</option></select></label><div id=list></div></aside><section><nav id=tabs></nav><div id=layers><button id=teamOpen>パーティ / 視野</button><label style="color:#ff85aa;--c:#ff5681"><input type=checkbox id=bossOn>★ BOSS</label><select id=exits aria-label="脱出地点" title="水色：PMC ／ 黄緑：SCAV ／ 金色：共用。矢印は地図範囲外。利用条件はゲーム内で確認" style="font-size:12px;padding:6px;color:#ffdb8b"><option value=pmc>脱出：PMC＋共用</option><option value=scav>脱出：SCAV＋共用</option><option value=all>脱出：すべて</option><option value=off>脱出：非表示</option></select><button id=shot>◎ 現在地を読込</button><button id=folder>フォルダ監視</button><button id=resetPos hidden>位置を消す</button><input type=file id=file hidden accept="image/*"></div>
+<label style="font-size:12px;color:#acbfbe">並び順<select id=sort style="flex:1;padding:6px"><option value="">標準</option><option value="low">トレーダーLL 低い順</option><option value="high">トレーダーLL 高い順</option><option value="kana">五十音順（タスク名）</option><option value="abc">英字順（A → Z）</option></select></label><div id=list></div></aside><section><nav id=tabs></nav><div id=layers><button id=teamOpen>パーティ / 視野</button><label style="color:#ff85aa;--c:#ff5681"><input type=checkbox id=bossOn>★ BOSS</label><select id=exits aria-label="脱出地点" title="水色：PMC ／ 黄緑：SCAV ／ 金色：共用。矢印は地図範囲外。利用条件はゲーム内で確認" style="font-size:12px;padding:6px;color:#ffdb8b"><option value=pmc>脱出：PMC＋共用</option><option value=scav>脱出：SCAV＋共用</option><option value=all>脱出：すべて</option><option value=off>脱出：非表示</option></select><button id=shot>◎ 現在地を読込</button><button id=folder>フォルダ監視</button><button id=changeFolder hidden>変更</button><button id=forgetFolder hidden>設定削除</button><button id=resetPos hidden>位置を消す</button><input type=file id=file hidden accept="image/*"></div>
 <div id=bossBar style="display:flex;gap:14px;overflow:auto;white-space:nowrap;font-size:12px;margin:0 12px"></div><div id=teamRibbon></div><div id=shotStatus>MAPを選んでゲーム標準のスクショをドロップ。撮影時の位置を表示します。湧き・スタッシュは出現候補です。</div>
 <div id=view><div id=plane><img id=pic draggable=false><div id=pins></div><div id=crew></div><div id=here hidden></div></div><canvas id=spots></canvas><select id=floor style="position:absolute;left:8px;top:8px;font-size:12px"></select><div id=tools><button id=plus>＋</button><button id=minus>−</button><button id=fit title="全体表示">⛶</button></div><div hidden id=tip></div></div><div id=legend></div>
 <footer>攻略メモ・参照先 <a href="https://wikiwiki.jp/eft/" target="_blank">日本語Wiki</a>　目標・座標 <a href="https://tarkov.dev/api" target="_blank">Tarkov.dev</a>　地図 <a href="https://github.com/the-hideout/tarkov-dev-svg-maps" target="_blank">Shebuka</a> / <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>　平面上の候補地点を表示。階層・達成条件はWikiで確認。</footer></section></main>
@@ -236,15 +236,74 @@ if(latest)deliver(dir,latest)
 if(initial&&!lastShot)$('shotStatus').textContent=(observer?'変更通知で監視中':'高速監視中')+' ｜ 次のスクショで更新します。画像は送信されません。'
 scanning=false
 scanTimer=setTimeout(()=>poll(dir),observer?3000:Math.max(120,200-(performance.now()-start)))
-}catch{if(dir===watch){stopWatch();$('shotStatus').textContent='フォルダを読み取れません。再選択してください。'}}
+}catch{if(dir===watch){stopWatch();folderUI();$('shotStatus').textContent='フォルダを読み取れません。「変更」で選び直してください。'}}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&watch)poll(watch)})
 window.addEventListener('focus',()=>{if(watch)poll(watch)})
-$('folder').onclick=async()=>{
-if(watch){stopWatch();$('shotStatus').textContent='監視を停止しました。';return}
-if(!window.showDirectoryPicker){$('shotStatus').textContent='フォルダ監視にはPC版ChromeまたはEdgeを使用してください。';return}
-try{await beginWatch(await showDirectoryPicker({mode:'read'}))}catch(e){if(e.name!='AbortError')$('shotStatus').textContent='フォルダ選択が許可されませんでした。'}
+let savedDir=null
+const resumeKey='raid-monitor:'+location.pathname
+function folderDB(value){
+return new Promise((resolve,reject)=>{
+let open=indexedDB.open('raid-atlas-folders',1)
+open.onupgradeneeded=()=>open.result.createObjectStore('folders')
+open.onerror=()=>reject(open.error)
+open.onsuccess=()=>{
+let db=open.result
+try{
+let tx=db.transaction('folders',value===undefined?'readonly':'readwrite'),store=tx.objectStore('folders')
+let req=value===undefined?store.get('screenshots'):value===null?store.delete('screenshots'):store.put(value,'screenshots')
+tx.oncomplete=()=>{db.close();resolve(req.result)}
+tx.onabort=()=>{db.close();reject(tx.error)}
+}catch(e){db.close();reject(e)}
 }
+})
+}
+function resumeFlag(on){try{if(on)sessionStorage.setItem(resumeKey,'1');else sessionStorage.removeItem(resumeKey)}catch{}}
+function folderUI(){
+$('folder').textContent=watch?'監視停止':savedDir?'監視再開':'フォルダ監視'
+$('changeFolder').hidden=$('forgetFolder').hidden=!savedDir
+$('folder').title=savedDir?.name||''
+}
+async function pickFolder(){
+if(!window.showDirectoryPicker){$('shotStatus').textContent='PC版ChromeまたはEdgeでフォルダを選択してください。';return}
+try{
+let dir=await showDirectoryPicker({mode:'read'})
+stopWatch();savedDir=dir;folderUI()
+let stored=true
+try{await folderDB(dir);resumeFlag(true)}catch{stored=false;resumeFlag(false)}
+await beginWatch(dir);folderUI()
+if(!stored)$('shotStatus').textContent+=' フォルダ設定は保存できませんでした。'
+}catch(e){if(e.name!='AbortError')$('shotStatus').textContent='フォルダを選択できませんでした。'}
+}
+$('changeFolder').onclick=pickFolder
+$('forgetFolder').onclick=async()=>{
+stopWatch();savedDir=null;resumeFlag(false);folderUI()
+try{await folderDB(null);$('shotStatus').textContent='保存したフォルダ設定を削除しました。'}catch{$('shotStatus').textContent='設定の削除に失敗しました。'}
+}
+$('folder').onclick=async()=>{
+if(watch){stopWatch();resumeFlag(false);folderUI();$('shotStatus').textContent='監視を停止しました。';return}
+if(!savedDir)return pickFolder()
+let dir=savedDir
+try{
+if(await dir.requestPermission({mode:'read'})==='granted'&&dir===savedDir){
+resumeFlag(true);await beginWatch(dir);folderUI();return
+}
+}catch{}
+$('shotStatus').textContent='読み取りが許可されていません。「監視再開」で許可するか「変更」で選び直してください。'
+}
+async function restoreDir(){
+try{
+let dir=await folderDB()
+if(!dir||savedDir||watch)return
+savedDir=dir;folderUI()
+if(sessionStorage.getItem(resumeKey)!=='1'||performance.getEntriesByType('navigation')[0]?.type!=='reload')return
+let access=await dir.queryPermission({mode:'read'})
+if(dir!==savedDir||watch)return
+if(access==='granted'){await beginWatch(dir);folderUI()}
+else $('shotStatus').textContent='保存済みのフォルダを使用するには「監視再開」を押して読み取りを許可してください。'
+}catch{if(savedDir)$('shotStatus').textContent='保存済みのフォルダを確認してください。'}
+}
+restoreDir()
 function hideGallery(){clearTimeout(timer);$('gallery').hidden=true;active=-1}
 function showPic(delta=0){
 if(active<0)return
@@ -474,7 +533,7 @@ try{
 let prev=JSON.parse(sessionStorage.getItem(roomSlot))
 if(prev?.code&&prev.id&&keys.includes(prev.map)){
 $('nickname').value=prev.nick;changeMap(prev.map)
-if(prev.pos?.k===map){posNow=prev.pos;$('shotStatus').textContent='前回の撮影位置 ｜ '+new Date(posNow.time).toLocaleString('ja-JP')+'　自動更新にはフォルダ監視を再開してください。';paint()}
+if(prev.pos?.k===map){posNow=prev.pos;$('shotStatus').textContent='前回の撮影位置 ｜ '+new Date(posNow.time).toLocaleString('ja-JP')+'';paint()}
 join(prev.code,prev).catch(()=>statusText('再参加できませんでした'))
 }
 }catch{}
