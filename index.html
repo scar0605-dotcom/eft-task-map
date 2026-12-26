@@ -38,7 +38,7 @@
 <p><label><span id=alphaName>地図の濃さ</span><input type=range min=20 max=100 step=5 id=alpha value=100><output id=alphaVal></output></label></p>
 <p id=sizeLine hidden><label>サイズ<input type=range min=180 max=800 step=10 id=diameter value=360><output id=diameterVal></output></label></p>
 <div class=row><button id=miniFit>全体</button><button id=miniCenter>現在地</button><button id=miniMinus>−</button><button id=miniPlus>＋</button></div>
-<p style="color:#85e5cf">Ctrl ＋ Alt ＋ M　表示 / 非表示<br><small>サイトまたは小窓を操作中に使用できます。</small></p>
+<div id=browserKeys><p>小窓の表示切替　<button id=keyBind></button> <button id=keyReset>初期値</button></p><small id=keyNote></small><p><small>ボタンを押して変更。ブラウザの予約キーは動作しない場合があります。ゲーム操作中のキーは補助ツールで設定してください。</small></p></div>
 <div id=glass hidden><button id=capture>ゲーム映像を重ねる</button><p id=feedInfo style="color:#8be6d0"></p><small>小窓を開いてから、同じ画面でボーダーレス表示したゲームのウィンドウだけを選んでください。映像の上に地図を合成します。録画・送信は行いません。位置ずれや遅延が生じることがあります。小窓を閉じると合成も停止します。</small></div><p id=miniHelp style="font-size:13px;color:#c0d1d0">小窓ではホイールで拡大、ドラッグで地図を移動。ブラウザ版は外枠が残り、映像を重ねない場合は濃さを下げると背景が黒くなります。</p>
 </dialog>
 <a class=wikiTop href="https://wikiwiki.jp/eft/" target="_blank">日本語Wiki ↗</a></header>
@@ -573,10 +573,31 @@ if(+$('alpha').value===100)$('alpha').value=70
 configure();$('capture').textContent='ゲーム映像を停止';$('feedInfo').textContent='合成中 ｜ 映像はこの端末内でのみ使用しています。'
 }catch(e){if(stream)stream.getTracks().forEach(t=>t.stop());stopFeed();$('feedInfo').textContent='映像の取得を開始できませんでした。'}
 }
+let keyDefault={code:'KeyM',ctrl:true,alt:true,shift:false},keyPref=keyDefault,keyLearn=false
+try{keyPref=JSON.parse(localStorage.atlasKey)||keyDefault}catch{}
+function keyDisplay(note='サイトまたは小窓を操作中に有効です。'){
+$('keyBind').textContent=keyLearn?'キー入力待ち…':[keyPref.ctrl?'Ctrl':'',keyPref.alt?'Alt':'',keyPref.shift?'Shift':'',keyPref.code.replace(/^(Key|Digit)/,'')].filter(Boolean).join(' + ')
+$('keyNote').textContent=note
+}
+function keySave(k){keyPref=k;keyLearn=false;try{localStorage.atlasKey=JSON.stringify(k)}catch{}keyDisplay()}
+$('keyBind').onclick=()=>{keyLearn=!keyLearn;keyDisplay(keyLearn?'希望のキーを押してください。Escでキャンセル。':undefined)}
+$('keyBind').onblur=()=>{keyLearn=false;keyDisplay()}
+$('keyReset').onclick=()=>keySave(keyDefault)
+keyDisplay()
+if(desktop){$('browserKeys').hidden=true;$('miniHelp').textContent+=' 小窓を開くと本体上部で切替キーを設定できます。'}
 function overlayKey(e){
-if(e.code!=='KeyM'||!e.altKey||!e.ctrlKey||e.shiftKey||e.metaKey||e.repeat||e.isComposing)return
+if(desktop||e.repeat||e.isComposing||e.metaKey)return
+if(keyLearn){
+e.preventDefault()
+if(e.code==='Escape'){keyLearn=false;keyDisplay();return}
+if(/^(Control|Alt|Shift|Meta)/.test(e.code))return
+if(!e.code||e.code==='F12'||(!e.ctrlKey&&!e.altKey&&!e.shiftKey&&!/^(F\d+|Numpad\d)$/.test(e.code))){keyDisplay('F12以外のFキー、テンキー、またはCtrl・Alt・Shiftとの組み合わせを指定してください。');return}
+return keySave({code:e.code,alt:e.altKey,ctrl:e.ctrlKey,shift:e.shiftKey})
+}
+if(e.code!==keyPref.code||e.altKey!==keyPref.alt||e.ctrlKey!==keyPref.ctrl||e.shiftKey!==keyPref.shift)return
 e.preventDefault();$('overlay').click()
 }
+
 window.addEventListener('keydown',overlayKey)
 $('glass').hidden=desktop||!navigator.mediaDevices?.getDisplayMedia
 
