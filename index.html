@@ -130,7 +130,7 @@ const POI={"factory":[[],[[-20.76,22.77],[-19.94,62.87],[31.75,-0.3],[8.07,-8.61
 const layerNames=['隠しスタッシュ','AI SCAV','PMC','プレイヤーSCAV'],inks=['#ffce45','#ff6a70','#5eeaff','#c2ff8c']
 let enabled=[false,false,false,false],posNow=null,watch=null,seen=new Set(),timer,active=-1,slide=0
 layerNames.forEach((n,i)=>{
-let l=document.createElement('label');l.style.cssText='color:'+inks[i]+';--c:'+inks[i];l.innerHTML='<input type=checkbox>'+['◆','●','▲','■'][i]+' '+n+' <span></span>';l.title='出現候補。実際の出現はレイドごとに異なります。';$('layers').append(l);l.firstChild.onchange=()=>{enabled[i]=l.firstChild.checked;paint()}
+let l=document.createElement('label');l.style.cssText='color:'+inks[i]+';--c:'+inks[i];l.innerHTML='<input type=checkbox>'+['◆','●','▲','■'][i]+' '+n+' <span></span>';l.title='出現候補。実際の出現はレイドごとに異なります。';$('layers').append(l);if(n==='AI SCAV')l.after($('bossOn').parentElement);l.firstChild.onchange=()=>{enabled[i]=l.firstChild.checked;paint()}
 })
 function xy(X,Z){
 let b=M[map],u=(X-b.x)/(b.X-b.x),v=(Z-b.z)/(b.Z-b.z)
