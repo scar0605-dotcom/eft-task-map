@@ -38,7 +38,8 @@
 <p><label><span id=alphaName>地図の濃さ</span><input type=range min=20 max=100 step=5 id=alpha value=100><output id=alphaVal></output></label></p>
 <p id=sizeLine hidden><label>サイズ<input type=range min=180 max=800 step=10 id=diameter value=360><output id=diameterVal></output></label></p>
 <div class=row><button id=miniFit>全体</button><button id=miniCenter>現在地</button><button id=miniMinus>−</button><button id=miniPlus>＋</button></div>
-<p id=miniHelp style="font-size:13px;color:#c0d1d0">小窓ではホイールで拡大、ドラッグで地図を移動。ブラウザ版は外枠が残り、濃さを下げると背景が黒くなります。</p>
+<p style="color:#85e5cf">Ctrl ＋ Alt ＋ M　表示 / 非表示<br><small>サイトまたは小窓を操作中に使用できます。</small></p>
+<div id=glass hidden><button id=capture>ゲーム映像を重ねる</button><p id=feedInfo style="color:#8be6d0"></p><small>小窓を開いてから、同じ画面でボーダーレス表示したゲームのウィンドウだけを選んでください。映像の上に地図を合成します。録画・送信は行いません。位置ずれや遅延が生じることがあります。小窓を閉じると合成も停止します。</small></div><p id=miniHelp style="font-size:13px;color:#c0d1d0">小窓ではホイールで拡大、ドラッグで地図を移動。ブラウザ版は外枠が残り、映像を重ねない場合は濃さを下げると背景が黒くなります。</p>
 </dialog>
 <a class=wikiTop href="https://wikiwiki.jp/eft/" target="_blank">日本語Wiki ↗</a></header>
 <main><aside><div class=row><b id=count></b><button id=clear style="margin-left:auto">全解除</button></div>
@@ -538,6 +539,47 @@ $('exits').onchange=()=>{try{localStorage.raidExits=$('exits').value}catch{}pain
 
 let pip=null,pendingView=false,pipScale=1,offsetX=0,offsetY=0,lastMap='',lastPos=null
 const desktop=!!window.chrome?.webview&&location.hostname==='atlas.local'
+let gameFeed=null,alignTimer=0
+function stopFeed(){
+if(gameFeed)for(let t of gameFeed.getTracks())t.stop()
+gameFeed=null;clearInterval(alignTimer)
+if(pip&&!pip.closed)pip.document.getElementById('gameFeed')?.remove()
+$('capture').textContent='ゲーム映像を重ねる'
+$('feedInfo').textContent=''
+}
+function alignFeed(){
+if(!pip||pip.closed)return stopFeed()
+let video=pip.document.getElementById('gameFeed')
+if(!video)return
+let s=pip.screen,dx=pip.screenX-(s.left||0)+(pip.outerWidth-pip.innerWidth)/2,dy=pip.screenY-(s.top||0)+pip.outerHeight-pip.innerHeight
+Object.assign(video.style,{left:-dx+'px',top:-dy+'px',width:s.width+'px',height:s.height+'px'})
+}
+$('capture').onclick=async()=>{
+if(gameFeed)return stopFeed()
+if(!pip||pip.closed){$('feedInfo').textContent='先に「オーバーレイ」で小窓を開いてください。';return}
+let win=pip,stream
+try{
+stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'window',frameRate:{ideal:30,max:30}},audio:false,selfBrowserSurface:'exclude',monitorTypeSurfaces:'exclude',surfaceSwitching:'exclude'})
+let track=stream.getVideoTracks()[0]
+if(track.getSettings().displaySurface!=='window'||win!==pip||win.closed){stream.getTracks().forEach(t=>t.stop());$('feedInfo').textContent='小窓を開いたまま、ゲームのウィンドウを選んでください。';return}
+gameFeed=stream
+let video=win.document.createElement('video')
+video.id='gameFeed';video.muted=true;video.playsInline=true;video.style.cssText='position:fixed;object-fit:fill;pointer-events:none;max-width:none'
+win.document.body.prepend(video);video.srcObject=stream
+track.onended=()=>{if(gameFeed===stream)stopFeed()}
+alignFeed();alignTimer=setInterval(alignFeed,120);await video.play()
+if(gameFeed!==stream)return
+if(+$('alpha').value===100)$('alpha').value=70
+configure();$('capture').textContent='ゲーム映像を停止';$('feedInfo').textContent='合成中 ｜ 映像はこの端末内でのみ使用しています。'
+}catch(e){if(stream)stream.getTracks().forEach(t=>t.stop());stopFeed();$('feedInfo').textContent='映像の取得を開始できませんでした。'}
+}
+function overlayKey(e){
+if(e.code!=='KeyM'||!e.altKey||!e.ctrlKey||e.shiftKey||e.metaKey||e.repeat||e.isComposing)return
+e.preventDefault();$('overlay').click()
+}
+window.addEventListener('keydown',overlayKey)
+$('glass').hidden=desktop||!navigator.mediaDevices?.getDisplayMedia
+
 function configure(){
 let round=$('shape').value==='round',opacity=+$('alpha').value,size=+$('diameter').value
 $('alphaVal').textContent=opacity+'%'
@@ -598,7 +640,7 @@ d.title='RAID ATLAS'
 for(let style of document.querySelectorAll('style'))d.head.append(style.cloneNode(true))
 let css=d.createElement('style')
 css.textContent='body{height:100dvh;overflow:hidden}#view{height:100%;width:100%}#miniTitle{position:absolute;top:5px;left:6px;padding:3px 7px;background:#081416cc;border-radius:5px;font-size:11px;color:#ffe3ad;pointer-events:none;z-index:8}#tools{right:6px;bottom:6px;gap:3px;opacity:.7}#tools:hover{opacity:1}#tools button{padding:3px 7px;font-size:15px}.pin{min-width:23px;height:23px;font-size:10px;padding:0 3px;pointer-events:none}'
-css.textContent+='body{display:grid;place-items:center;background:black}#tools,#miniTitle{display:none!important}';d.head.append(css)
+css.textContent+='body{display:grid;place-items:center;background:black}#view{z-index:1}#tools,#miniTitle{display:none!important}';d.head.append(css)
 d.body.innerHTML='<div id=view><div id=plane><img id=pic draggable=false><div id=pins></div><div id=crew></div><div id=here hidden></div></div><canvas id=spots></canvas><div id=miniTitle></div><div id=tools><button title="拡大">＋</button><button title="縮小">−</button><button title="現在地に戻る">◎</button><button title="全体表示">⛶</button></div></div>'
 configure();let view=d.getElementById('view')
 function resize(f){let next=Math.max(1,Math.min(16,pipScale*f));offsetX*=next/pipScale;offsetY*=next/pipScale;pipScale=next;if(next===1)offsetX=offsetY=0;renderMini()}
@@ -609,8 +651,8 @@ buttons[3].onclick=()=>resize(0)
 view.onwheel=e=>{e.preventDefault();resize(e.deltaY<0?1.2:1/1.2)}
 view.onpointerdown=e=>{if(desktop&&!e.shiftKey){window.chrome.webview.postMessage('move');return}if(e.target.closest('button'))return;view.setPointerCapture(e.pointerId);let a=e.clientX-offsetX,b=e.clientY-offsetY;view.onpointermove=p=>{offsetX=p.clientX-a;offsetY=p.clientY-b;renderMini()}}
 view.onlostpointercapture=()=>view.onpointermove=null
-win.addEventListener('resize',refreshMini)
-win.addEventListener('pagehide',()=>{if(pip===win){pip=null;$('overlay').textContent='▣ オーバーレイ'}})
+win.addEventListener('keydown',overlayKey);win.addEventListener('resize',refreshMini)
+win.addEventListener('pagehide',()=>{if(pip===win){pip=null;stopFeed();$('overlay').textContent='▣ オーバーレイ'}})
 $('overlay').textContent='小窓を閉じる'
 renderMini()
 }catch(e){if(pip)pip.close();alert('小窓を開けませんでした。PC版ChromeまたはEdgeでサイトを直接開き、再度お試しください。')}
