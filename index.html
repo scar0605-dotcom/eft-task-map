@@ -35,7 +35,7 @@
 <main><aside><div class=row><b id=count></b><button id=clear style="margin-left:auto">全解除</button></div>
 <input type=search id=query placeholder="タスク名・目的・地名を検索">
 <div class=row><select id=trader style="flex:1;min-width:0"><option value="">全トレーダー</option></select><select id=filter><option>このMAP</option><option>全MAP</option><option>選択中</option></select></div>
-<label style="font-size:12px;color:#acbfbe">並び順<select id=sort style="flex:1;padding:6px"><option value="">標準</option><option value="low">トレーダーLL 低い順</option><option value="high">トレーダーLL 高い順</option><option value="kana">五十音順（タスク名）</option><option value="abc">英字順（A → Z）</option></select></label><div id=list></div></aside><section><nav id=tabs></nav><div id=layers><button id=teamOpen>パーティ / 視野</button><label style="color:#ff85aa;--c:#ff5681"><input type=checkbox id=bossOn>★ BOSS</label><button id=shot>◎ 現在地を読込</button><button id=folder>フォルダ監視</button><button id=resetPos hidden>位置を消す</button><input type=file id=file hidden accept="image/*"></div>
+<label style="font-size:12px;color:#acbfbe">並び順<select id=sort style="flex:1;padding:6px"><option value="">標準</option><option value="low">トレーダーLL 低い順</option><option value="high">トレーダーLL 高い順</option><option value="kana">五十音順（タスク名）</option><option value="abc">英字順（A → Z）</option></select></label><div id=list></div></aside><section><nav id=tabs></nav><div id=layers><button id=teamOpen>パーティ / 視野</button><label style="color:#ff85aa;--c:#ff5681"><input type=checkbox id=bossOn>★ BOSS</label><select id=exits aria-label="脱出地点" title="水色：PMC ／ 黄緑：SCAV ／ 金色：共用。矢印は地図範囲外。利用条件はゲーム内で確認" style="font-size:12px;padding:6px;color:#ffdb8b"><option value=pmc>脱出：PMC＋共用</option><option value=scav>脱出：SCAV＋共用</option><option value=all>脱出：すべて</option><option value=off>脱出：非表示</option></select><button id=shot>◎ 現在地を読込</button><button id=folder>フォルダ監視</button><button id=resetPos hidden>位置を消す</button><input type=file id=file hidden accept="image/*"></div>
 <div id=bossBar style="display:flex;gap:14px;overflow:auto;white-space:nowrap;font-size:12px;margin:0 12px"></div><div id=teamRibbon></div><div id=shotStatus>MAPを選んでゲーム標準のスクショをドロップ。撮影時の位置を表示します。湧き・スタッシュは出現候補です。</div>
 <div id=view><div id=plane><img id=pic draggable=false><div id=pins></div><div id=crew></div><div id=here hidden></div></div><canvas id=spots></canvas><select id=floor style="position:absolute;left:8px;top:8px;font-size:12px"></select><div id=tools><button id=plus>＋</button><button id=minus>−</button><button id=fit title="全体表示">⛶</button></div><div hidden id=tip></div></div><div id=legend></div>
 <footer>攻略メモ・参照先 <a href="https://wikiwiki.jp/eft/" target="_blank">日本語Wiki</a>　目標・座標 <a href="https://tarkov.dev/api" target="_blank">Tarkov.dev</a>　地図 <a href="https://github.com/the-hideout/tarkov-dev-svg-maps" target="_blank">Shebuka</a> / <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>　平面上の候補地点を表示。階層・達成条件はWikiで確認。</footer></section></main>
@@ -153,7 +153,7 @@ else{ctx.moveTo(a,b-6);ctx.lineTo(a+5,b+(i?4:0));if(!i)ctx.lineTo(a,b+6);ctx.lin
 ctx.fill();ctx.stroke()
 }
 })
-paintBoss(ctx);paintCrew(ctx);$('here').hidden=!posNow||posNow.k!=map
+paintBoss(ctx);paintCrew(ctx);paintExits(ctx);$('here').hidden=!posNow||posNow.k!=map
 $('resetPos').hidden=$('here').hidden
 if(!$('here').hidden){$('here').style.left=posNow.u*100+'%';$('here').style.top=posNow.v*100+'%'}
 }
@@ -380,6 +380,44 @@ $('invite').value=params.get('r')
 if(keys.includes(params.get('map')))map=params.get('map')
 history.replaceState(null,'',location.pathname+location.search);$('teamOpen').click()
 }
+
+const EX={"factory":[["Med Tent Gate","pmc",-17.53,-61.27],["Cellars","pmc",73.89,-29.08],["Gate 3","scav",58.71,60.87],["Gate 3","pmc",58.43,63.3],["Smuggler's Passage","pmc",48.03,-28.86],["Courtyard Gate","pmc",23.76,68.94],["Camera Bunker Door","scav",-15.72,40.11],["Gate 2","pmc",44.89,-53.48],["Office Window","scav",17.83,39.89],["Gate 0","pmc",-63.67,55.88]],"customs":[["Old Gas Station Gate","scav",310.71,-174.95],["Railroad to Milbase","pmc",489.06,221.39],["Crossroads","pmc",-336.33,-86.39],["Administration Gate","scav",664.71,-55.33],["Old Road Gate","scav",181.77,214.01],["RUAF Roadblock","pmc",-10.25,-138.45],["RUAF Roadblock","scav",-9.44,-138.74],["Sniper Roadblock","scav",15.08,126.29],["Factory Shacks","scav",205.59,3.31],["Crossroads","scav",-336.18,-86.27],["Warehouse 4","scav",341.57,-25.85],["Boiler Room Basement (Co-op)","shared",106.97,-43.62],["Railroad Passage (Flare)","pmc",140.63,-322.83],["Railroad to Military Base","scav",489.06,221.39],["Railroad to Port","scav",-149.11,46.68],["Gate near medblock","scav",62.26,-174.48],["ZB-1013","pmc",200.98,-153.09],["ZB-1011","pmc",621.5,-126.48],["Railroad to Tarkov","scav",-153.36,-217.71],["Scav Checkpoint","scav",644.88,126.87],["Trailer Park","pmc",-316.05,-233.13],["Dorms V-Ex","pmc",181.08,213.25],["Old Gas Station","pmc",310.39,-174.12],["Passage Between Rocks","scav",539.39,200.34],["ZB-1011","scav",625.57,-127.71],["Smugglers' Boat","pmc",-41.51,122.67],["Trailer Park","scav",-315.79,-231.76],["Smugglers' Bunker (ZB-1012)","pmc",462.47,-112.25]],"woods":[["ZB-016","pmc",-389.16,11.04],["UN Roadblock","scav",-535.24,287.05],["Old Railway Depot","scav",-517.93,149.19],["Scav House","scav",413.69,242.17],["Eastern Rocks","scav",-509.36,-35.33],["Mountain Stash","scav",-210.33,-213.5],["Power Line Passage (Flare)","pmc",573.99,-85.26],["Outskirts","pmc",349.04,358.58],["UN Roadblock","pmc",-536.12,286.77],["Scav Bunker","scav",220.43,-705.8],["RUAF Roadblock","scav",-142.25,422.4],["Outskirts","scav",347.16,360.07],["RUAF Gate","pmc",-142.5,447.58],["ZB-014","pmc",447.24,57.46],["Dead Man's Place","scav",195.55,259.21],["Friendship Bridge (Co-Op)","shared",93.17,-843.98],["Boat","scav",176.64,215.86],["Railway Bridge to Tarkov","pmc",-730.43,129.32],["Northern UN Roadblock","pmc",-557.32,-67.05],["Bridge V-Ex","pmc",-485.33,-504.06]],"lighthouse":[["Armored Train","shared",6.27,-869.48],["Southern Road","pmc",-295.8,420.6],["Southern Road Landslide","scav",-281.3,420.8],["Path to Shoreline","scav",-364.4,-121.4],["Mountain Pass","pmc",-188.51,-64.49],["Passage by the Lake","pmc",-377.29,-643.19],["Northern Checkpoint","pmc",114.67,-989.46],["Hideout Under the Landing Stage","scav",133.07,286.84],["Scav Hideout at the Grotto","scav",180.66,-485.94],["Industrial Zone Gates","scav",-152.56,-794.1],["Side Tunnel (Co-Op)","shared",-68.3,318.11],["Path to Shoreline","pmc",-364.4,-121.4]],"shoreline":[["Climber's Trail","pmc",-214.3,-361.8],["Admin Basement","scav",-256.87,-149.78],["Tunnel","pmc",376.36,319.25],["Rock Passage","pmc",-200.8,-358.34],["Lighthouse","scav",-458.15,567.29],["Smuggler's Path (Co-op)","shared",-729.4,-255.1],["Svetliy Dead End","scav",461.36,120.6],["Path to Lighthouse","pmc",448.9,-254.6],["Ruined Road","scav",366.62,332.51],["CCP Temporary","pmc",-855.85,476.82],["Road to Customs","scav",-859.05,0.49],["East Wing Gym Entrance","scav",-296.95,-100.89],["Road to Customs","pmc",-859.05,0.49],["Railway Bridge","pmc",-1025.05,297.65],["Ruined House Fence","scav",477.78,-66.83],["Pier Boat","pmc",-335.89,564.14],["Mountain Bunker","pmc",-390.96,-385.72],["Road to North V-Ex","pmc",-543.13,-378.59],["Cliff Descent","pmc",-196.08,-360.04]],"reserve":[["Armored Train","shared",140.83,-146.25],["Heating Pipe","scav",-35.26,-180.12],["Exit to Woods","pmc",36.53,-221.56],["Hole in the Wall by the Mountains","scav",-261.43,48.52],["Cliff Descent","pmc",-9.24,208.43],["Sewer Manhole","shared",40.18,76.45],["D-2","pmc",-121.48,172.25],["Checkpoint Fence","scav",61.97,134.31],["Bunker Hermetic Door","shared",61.92,-190.54],["Scav Lands (Co-Op)","shared",-127.9,-142.59],["Depot Hermetic Door","scav",120.78,-120.35]],"interchange":[["Railway Exfil","scav",474.57,-433.74],["Saferoom Exfil","pmc",-47.73,44.06],["Railway Exfil","pmc",474.82,-433.99],["Emercom Checkpoint","pmc",-321.56,266.74],["Scav Camp (Co-Op)","shared",-97.48,-73.09],["Path to River (Flare)","pmc",613.9,71.3],["Emercom Checkpoint","scav",-321.56,266.74],["Power Station V-Ex","pmc",-302.89,-367.73],["Hole in the Fence","pmc",-219.92,-37.02]],"streets-of-tarkov":[["Collapsed Crane","pmc",216.12,272.7],["Crash Site","pmc",312.74,405.96],["Damaged House","pmc",-245.41,344.82],["Cardinal Apartment Complex Parking","scav",104.84,-161.17],["Entrance to Catacombs","scav",-249.01,243.8],["Pinewood Basement (Co-Op)","shared",-114.28,64.88],["Klimov Shopping Mall Exfil","scav",-163.82,-5.66],["Stylobate Building Elevator","pmc",-44.74,-72.15],["Klimov Street (Flare)","pmc",-263.41,43.19],["Near Kamchatskaya Arch","scav",259.57,48.72],["Courtyard","pmc",-150.51,500.13],["Ventilation Shaft","scav",-124.13,423.93],["Expo Checkpoint","pmc",213.12,-104.96],["Smuggler's Basement","pmc",75.99,50.01],["Sewer River","pmc",-267.04,219.48],["Scav Checkpoint","pmc",211.34,82.31],["Primorsky Ave Taxi V-Ex","pmc",-2.19,461.23],["Sewer Manhole","scav",276.11,345.39],["Basement Entrance","scav",-249.01,243.8]],"ground-zero":[["Nakatani Basement Stairs","shared",-16.12,335.06],["Scav Checkpoint (Co-op)","shared",25.22,-79.54],["Tartowers Sales Office","pmc",190.8,133.39],["Mira Ave (Flare)","pmc",218.23,-38.51],["Emercom Checkpoint","shared",151.63,-97.46],["Police Cordon V-Ex","pmc",-19.51,114.94]]};
+function paintExits(c){
+let mode=$('exits').value
+if(mode=='off')return
+let W=c.canvas.width,H=c.canvas.height,boxes=[],items=[],clamp=(a,b,d)=>Math.max(b,Math.min(d,a))
+if(W<100||H<60)return
+c.save();c.font='bold 11px Arial,sans-serif';c.textBaseline='middle'
+for(let [n,f,X,Z] of EX[map]){
+if(mode!='all'&&f!=mode&&f!='shared')continue
+let [u,v]=xy(X,Z),ar=u<0?'← ':u>1?'→ ':v<0?'↑ ':v>1?'↓ ':''
+let a=W/2+x+w*(clamp(u,0,1)-.5),b=H/2+y+h*(clamp(v,0,1)-.5)
+if(a<-.1||a>W+.1||b<-.1||b>H+.1)continue
+a=clamp(a,5,W-5);b=clamp(b,5,H-5)
+let match=items.find(t=>t.n==n&&Math.hypot(t.a-a,t.b-b)<20)
+if(match){match.f='shared';continue}
+items.push({n,f,a,b,ar})
+}
+let taken=[...V.querySelectorAll('.pin,#floor,#tools,#here,.mate')].filter(el=>el.offsetWidth).map(el=>{let r=el.getBoundingClientRect(),q=V.getBoundingClientRect();return [r.left-q.left,r.top-q.top,r.right-q.left,r.bottom-q.top]})
+for(let {n,f,a,b,ar} of items){
+let color={pmc:'#78e0ff',scav:'#c0f788',shared:'#ffdb8b'}[f],title=ar+n,L=Math.min(W-8,Math.ceil(c.measureText(title).width)+14),left,top,best=Infinity
+for(let d=0;d<Math.min(H,240);d+=21)for(let dy of (d?[d,-d]:[0]))for(let dx of (a<W/2?[9,-L-9]:[-L-9,9])){
+let l=clamp(a+dx,4,W-L-4),t=clamp(b-9+dy,3,H-21),r=l+L,k=t+18
+let cost=Math.hypot(l+L/2-a,t+9-b)+taken.filter(([A,B,C,D])=>l<C+2&&r>A-2&&k>B-2&&t<D+2).length*900+items.filter(p=>p.a>l-4&&p.a<r+4&&p.b>t-4&&p.b<k+4).length*120
+if(cost<best){best=cost;left=l;top=t}
+}
+taken.push([left,top,left+L,top+18]);boxes.push({left,top,L,color,title,a,b})
+c.strokeStyle=color;c.lineWidth=1.3;c.beginPath();c.moveTo(a,b);c.lineTo(clamp(a,left,left+L),clamp(b,top,top+18));c.stroke()
+}
+for(let {left,top,L,color,title,a,b} of boxes){
+c.fillStyle='#081417ed';c.beginPath();c.roundRect(left,top,L,18,4);c.fill()
+c.fillStyle=color;c.fillText(title,left+7,top+9,L-14)
+c.beginPath();c.arc(a,b,4,0,Math.PI*2);c.fill();c.strokeStyle='#061216';c.lineWidth=1.5;c.stroke()
+}
+c.restore()
+}
+try{$('exits').value=localStorage.raidExits||'pmc'}catch{}
+$('exits').onchange=()=>{try{localStorage.raidExits=$('exits').value}catch{}paint()}
 
 window.onresize=draw;changeMap(map)
 </script></html>
