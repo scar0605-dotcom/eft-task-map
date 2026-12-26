@@ -31,7 +31,16 @@
 <div class=row><label for=angle>視野の目安</label><input type=range id=angle min=40 max=140 value=90 step=5><output id=degrees>90°</output></div>
 <p>回転情報のあるスクショに矢印と扇を表示します。扇は方向の目安で、壁や遮蔽物は反映しません。</p>
 </dialog>
-<header><svg width="31" height="31" viewBox="0 0 32 32" fill="none" stroke="#edc380" stroke-width="2"><circle cx="16" cy="16" r="11"/><path d="M16 0v10m0 12v10M0 16h10m12 0h10M12 19l4-8 4 8z"/></svg><strong>RAID <em>ATLAS</em></strong><small>ESCAPE FROM TARKOV　/　タスクマップ</small><button style="margin-left:auto;color:#8be6d0;white-space:nowrap" id=overlay title="ゲームはボーダーレス推奨。小窓の上部をドラッグして移動">▣ オーバーレイ</button><a class=wikiTop href="https://wikiwiki.jp/eft/" target="_blank">日本語Wiki ↗</a></header>
+<header><svg width="31" height="31" viewBox="0 0 32 32" fill="none" stroke="#edc380" stroke-width="2"><circle cx="16" cy="16" r="11"/><path d="M16 0v10m0 12v10M0 16h10m12 0h10M12 19l4-8 4 8z"/></svg><strong>RAID <em>ATLAS</em></strong><small>ESCAPE FROM TARKOV　/　タスクマップ</small><button style="margin-left:auto;color:#8be6d0;white-space:nowrap" id=overlay title="ゲームはボーダーレス推奨。小窓の上部をドラッグして移動">▣ オーバーレイ</button><button id=miniOptions title="オーバーレイ設定" aria-label="オーバーレイ設定">⚙</button>
+<dialog id=miniSettings style="background:#141f22;color:white;border:1px solid #426268;border-radius:14px;width:min(385px,94vw)">
+<div class=row><b>オーバーレイ設定</b><button style="margin-left:auto" onclick="this.closest('dialog').close()">閉じる</button></div>
+<p><label>形状<select id=shape><option value=square>四角</option><option value=round>丸型</option></select></label></p>
+<p><label><span id=alphaName>地図の濃さ</span><input type=range min=20 max=100 step=5 id=alpha value=100><output id=alphaVal></output></label></p>
+<p id=sizeLine hidden><label>サイズ<input type=range min=180 max=800 step=10 id=diameter value=360><output id=diameterVal></output></label></p>
+<div class=row><button id=miniFit>全体</button><button id=miniCenter>現在地</button><button id=miniMinus>−</button><button id=miniPlus>＋</button></div>
+<p id=miniHelp style="font-size:13px;color:#c0d1d0">小窓ではホイールで拡大、ドラッグで地図を移動。ブラウザ版は外枠が残り、濃さを下げると背景が黒くなります。</p>
+</dialog>
+<a class=wikiTop href="https://wikiwiki.jp/eft/" target="_blank">日本語Wiki ↗</a></header>
 <main><aside><div class=row><b id=count></b><button id=clear style="margin-left:auto">全解除</button></div>
 <input type=search id=query placeholder="タスク名・目的・地名を検索">
 <div class=row><select id=trader style="flex:1;min-width:0"><option value="">全トレーダー</option></select><select id=filter><option>このMAP</option><option>全MAP</option><option>選択中</option></select></div>
@@ -429,7 +438,7 @@ if(party)return
 let client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:5000,connectTimeout:12000,keepalive:30,resubscribe:false,clientId:'ra'+b64(crypto.getRandomValues(new Uint8Array(12)))})
 let room=party={id:saved?.id||crypto.randomUUID(),code,client,nick,key,topic,seq:saved?.seq||0,seqMap:new Map()};remember(room)
 $('setup').hidden=true;$('connected').hidden=false
-$('shareUrl').value=location.origin+location.pathname+'#r='+code+'&map='+map
+$('shareUrl').value=(desktop?'https://scar0605-dotcom.github.io/eft-task-map/':location.origin+location.pathname)+'#r='+code+'&map='+map
 statusText('接続中…')
 client.on('connect',()=>client.subscribe(topic,{},(e,grants)=>{
 if(party!==room)return
@@ -528,6 +537,31 @@ try{$('exits').value=localStorage.raidExits||'pmc'}catch{}
 $('exits').onchange=()=>{try{localStorage.raidExits=$('exits').value}catch{}paint()}
 
 let pip=null,pendingView=false,pipScale=1,offsetX=0,offsetY=0,lastMap='',lastPos=null
+const desktop=!!window.chrome?.webview&&location.hostname==='atlas.local'
+function configure(){
+let round=$('shape').value==='round',opacity=+$('alpha').value,size=+$('diameter').value
+$('alphaVal').textContent=opacity+'%'
+$('diameterVal').textContent=size+'px'
+try{localStorage.miniPrefs=JSON.stringify([$('shape').value,opacity,size])}catch{}
+if(desktop)window.chrome.webview.postMessage('style '+Number(round)+' '+opacity+' '+size)
+if(!pip||pip.closed)return
+let view=pip.document.getElementById('view')
+if(!view)return
+view.style.opacity=desktop?'1':String(opacity/100)
+view.style.clipPath=round?'circle(49.9% at center)':'none'
+view.style.width=view.style.height=round?'100vmin':'100%'
+refreshMini()
+}
+try{let a=JSON.parse(localStorage.miniPrefs);if(a){$('shape').value=a[0];$('alpha').value=a[1];$('diameter').value=a[2]}}catch{}
+if(desktop){
+$('sizeLine').hidden=false;$('alphaName').textContent='不透明度'
+$('miniHelp').textContent='小窓をドラッグして移動。ホイールで拡大、Shift＋ドラッグで地図を移動します。数値を下げるとゲーム画面が透けます。'
+}
+$('miniOptions').onclick=()=>$('miniSettings').showModal()
+for(let id of ['shape','alpha','diameter'])$(id).oninput=configure
+for(let [i,id] of ['miniPlus','miniMinus','miniCenter','miniFit'].entries())$(id).onclick=()=>{if(pip&&!pip.closed)pip.document.querySelectorAll('#tools button')[i].click()}
+configure()
+
 function refreshMini(){
 if(!pip||pip.closed||miniDoc||pendingView)return
 pendingView=true
@@ -554,25 +588,26 @@ $('miniTitle').textContent=names(map)+(posNow?' · '+new Date(posNow.time).toLoc
 }
 $('overlay').onclick=async()=>{
 if(pip&&!pip.closed){pip.close();return}
-if(!window.documentPictureInPicture){alert('オーバーレイはPC版ChromeまたはEdgeでこのページを直接開いてご利用ください。');return}
+if(!desktop&&!window.documentPictureInPicture){alert('オーバーレイはPC版ChromeまたはEdgeでこのページを直接開いてご利用ください。');return}
 try{
-let win=await documentPictureInPicture.requestWindow({width:480,height:360})
+let win=desktop?window.open('about:blank','_blank'):await documentPictureInPicture.requestWindow({width:400,height:400})
+if(desktop){for(let i=0;i<100&&!win?.document?.body;i++)await new Promise(r=>setTimeout(r,30))}
 pip=win
 let d=win.document
 d.title='RAID ATLAS'
 for(let style of document.querySelectorAll('style'))d.head.append(style.cloneNode(true))
 let css=d.createElement('style')
 css.textContent='body{height:100dvh;overflow:hidden}#view{height:100%;width:100%}#miniTitle{position:absolute;top:5px;left:6px;padding:3px 7px;background:#081416cc;border-radius:5px;font-size:11px;color:#ffe3ad;pointer-events:none;z-index:8}#tools{right:6px;bottom:6px;gap:3px;opacity:.7}#tools:hover{opacity:1}#tools button{padding:3px 7px;font-size:15px}.pin{min-width:23px;height:23px;font-size:10px;padding:0 3px;pointer-events:none}'
-d.head.append(css)
+css.textContent+='body{display:grid;place-items:center;background:black}#tools,#miniTitle{display:none!important}';d.head.append(css)
 d.body.innerHTML='<div id=view><div id=plane><img id=pic draggable=false><div id=pins></div><div id=crew></div><div id=here hidden></div></div><canvas id=spots></canvas><div id=miniTitle></div><div id=tools><button title="拡大">＋</button><button title="縮小">−</button><button title="現在地に戻る">◎</button><button title="全体表示">⛶</button></div></div>'
-let view=d.getElementById('view')
+configure();let view=d.getElementById('view')
 function resize(f){let next=Math.max(1,Math.min(16,pipScale*f));offsetX*=next/pipScale;offsetY*=next/pipScale;pipScale=next;if(next===1)offsetX=offsetY=0;renderMini()}
 let buttons=view.querySelectorAll('button')
 buttons[0].onclick=()=>resize(1.4);buttons[1].onclick=()=>resize(1/1.4)
 buttons[2].onclick=()=>{offsetX=offsetY=0;if(pipScale==1&&posNow)pipScale=3;renderMini()}
 buttons[3].onclick=()=>resize(0)
 view.onwheel=e=>{e.preventDefault();resize(e.deltaY<0?1.2:1/1.2)}
-view.onpointerdown=e=>{if(e.target.closest('button'))return;view.setPointerCapture(e.pointerId);let a=e.clientX-offsetX,b=e.clientY-offsetY;view.onpointermove=p=>{offsetX=p.clientX-a;offsetY=p.clientY-b;renderMini()}}
+view.onpointerdown=e=>{if(desktop&&!e.shiftKey){window.chrome.webview.postMessage('move');return}if(e.target.closest('button'))return;view.setPointerCapture(e.pointerId);let a=e.clientX-offsetX,b=e.clientY-offsetY;view.onpointermove=p=>{offsetX=p.clientX-a;offsetY=p.clientY-b;renderMini()}}
 view.onlostpointercapture=()=>view.onpointermove=null
 win.addEventListener('resize',refreshMini)
 win.addEventListener('pagehide',()=>{if(pip===win){pip=null;$('overlay').textContent='▣ オーバーレイ'}})
