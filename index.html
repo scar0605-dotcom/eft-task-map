@@ -22,7 +22,7 @@
 <p>作成・参加すると、表示名、MAP、撮影時の座標・向き・時刻を暗号化し、EMQXの公開中継サーバー経由で共有します。画像は送信しません。リンクを知る人は誰でも参加できます。</p>
 </div>
 <div id=connected hidden>
-<p>招待リンクを仲間に送ってください。</p>
+<p>同じタブでの再読み込み後は自動で再参加します。共有を終了するには「退出」を押してください。</p>
 <input readonly id=shareUrl>
 <div class=row><button id=copyRoom class=primary>リンクをコピー</button><button id=leaveRoom>退出</button></div>
 <p id=members></p>
@@ -284,10 +284,14 @@ rows.push(s);let b=document.createElement('button');b.textContent=s;b.style.colo
 $('members').textContent=rows.join('  /  ')||'仲間の参加を待っています'
 }
 function statusText(s){teamState=s;$('teamState').textContent=s;ribbon()}
+const roomSlot='raidParty:'+location.pathname
+function remember(r){
+try{sessionStorage.setItem(roomSlot,JSON.stringify({code:r.code,nick:r.nick,id:r.id,seq:r.seq,pos:posNow,map}))}catch{}
+}
 async function transmit(type='update',room=party){
-if(!room?.client.connected)return
+if(room&&type!='leave')remember(room);if(!room?.client.connected)return
 let iv=crypto.getRandomValues(new Uint8Array(12))
-let data={id:room.id,nick:room.nick,type,pos:posNow,stamp:Date.now(),seq:++room.seq}
+let data={id:room.id,nick:room.nick,type,pos:posNow,stamp:Date.now(),seq:++room.seq};if(type!='leave')remember(room)
 let enc=await crypto.subtle.encrypt({name:'AES-GCM',iv},room.key,encoder.encode(JSON.stringify(data)))
 if(room===party||type=='leave')room.client.publish(room.topic,b64(iv)+'.'+b64(new Uint8Array(enc)))
 }
@@ -310,7 +314,7 @@ if(m.type=='hello')transmit()
 ribbon();paint()
 }catch{}
 }
-async function join(code){
+async function join(code,saved){
 if(party)return
 let nick=$('nickname').value.trim()
 if(!nick){$('nickname').focus();return statusText('表示名を入力してください。')}
@@ -319,7 +323,7 @@ let raw=bytes(code),key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,
 let topic='raidatlas/v1/'+b64(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)))
 if(party)return
 let client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:5000,connectTimeout:12000,keepalive:30,resubscribe:false,clientId:'ra'+b64(crypto.getRandomValues(new Uint8Array(12)))})
-let room=party={id:crypto.randomUUID(),client,nick,key,topic,seq:0,seqMap:new Map()}
+let room=party={id:saved?.id||crypto.randomUUID(),code,client,nick,key,topic,seq:saved?.seq||0,seqMap:new Map()};remember(room)
 $('setup').hidden=true;$('connected').hidden=false
 $('shareUrl').value=location.origin+location.pathname+'#r='+code+'&map='+map
 statusText('接続中…')
@@ -340,7 +344,7 @@ $('joinRoom').onclick=()=>startTeam($('invite').value.trim().split('#r=').pop().
 $('copyRoom').onclick=async()=>{try{await navigator.clipboard.writeText($('shareUrl').value);$('teamState').textContent='コピーしました'}catch{$('shareUrl').select();$('teamState').textContent='選択したリンクをコピーしてください。'}}
 $('leaveRoom').onclick=()=>{
 let old=party;if(!old)return
-transmit('leave',old).finally(()=>old.client.end())
+try{sessionStorage.removeItem(roomSlot)}catch{};transmit('leave',old).finally(()=>old.client.end())
 party=null;members.clear();$('setup').hidden=false;$('connected').hidden=true;$('invite').value='';$('shareUrl').value='';statusText('退出しました');paint()
 }
 $('angle').oninput=e=>{fov=+e.target.value;$('degrees').textContent=fov+'°';paint()}
@@ -420,4 +424,14 @@ try{$('exits').value=localStorage.raidExits||'pmc'}catch{}
 $('exits').onchange=()=>{try{localStorage.raidExits=$('exits').value}catch{}paint()}
 
 window.onresize=draw;changeMap(map)
+if(!params.has('r')&&performance.getEntriesByType('navigation')[0]?.type==='reload'){
+try{
+let prev=JSON.parse(sessionStorage.getItem(roomSlot))
+if(prev?.code&&prev.id&&keys.includes(prev.map)){
+$('nickname').value=prev.nick;changeMap(prev.map)
+if(prev.pos?.k===map){posNow=prev.pos;$('shotStatus').textContent='前回の撮影位置 ｜ '+new Date(posNow.time).toLocaleString('ja-JP')+'　自動更新にはフォルダ監視を再開してください。';paint()}
+join(prev.code,prev).catch(()=>statusText('再参加できませんでした'))
+}
+}catch{}
+}
 </script></html>
