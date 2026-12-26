@@ -241,7 +241,7 @@ return Math.atan2(map=='factory'?Z:-X,map=='factory'?X:-Z)*180/Math.PI
 function sector(ctx,p,tone,el){
 if(!Number.isFinite(p.dir))return
 let a=p.dir*Math.PI/180-Math.PI/2,spread=fov*Math.PI/360
-let cx=V.clientWidth/2+x+w*(p.u-.5),cy=V.clientHeight/2+y+h*(p.v-.5),r=Math.min(215,Math.max(85,Math.min(w,h)*.2))
+let cx=V.clientWidth/2+x+w*(p.u-.5),cy=V.clientHeight/2+y+h*(p.v-.5),r=Math.min(215,Math.max(85,Math.min(w,h)*.2))/2
 ctx.save();ctx.translate(cx,cy)
 let g=ctx.createRadialGradient(0,0,0,0,0,r)
 g.addColorStop(0,tone+'62');g.addColorStop(.72,tone+'30');g.addColorStop(1,tone+'0a')
