@@ -165,40 +165,85 @@ return m&&m.slice(1).map(Number)
 }
 function locate(f){
 let p=coords(f.name),msg=$('shotStatus')
-posNow=null;paint();if(!p)transmit()
+if(!p){posNow=null;paint();transmit()}
 if(!p){msg.textContent='座標がありません。改名していないゲーム内スクリーンショットを使用してください。';return}
 let [u,v]=xy(p[0],p[2])
-if(!(u>=0&&u<=1&&v>=0&&v<=1)){transmit();msg.textContent='選択MAPの範囲外です。MAPを確認して再読込してください。';return}
+if(!(u>=0&&u<=1&&v>=0&&v<=1)){posNow=null;paint();transmit();msg.textContent='選択MAPの範囲外です。MAPを確認して再読込してください。';return}
 posNow={u,v,k:map,dir:facing(f.name),time:f.lastModified||Date.now()};transmit()
 msg.textContent=names(map)+' ｜ 撮影時点 '+new Date(f.lastModified).toLocaleString('ja-JP')+'　X '+p[0]+'　Y '+p[1]+'　Z '+p[2]
-draw();x=zoom==1?0:(.5-u)*w;y=zoom==1?0:(.5-v)*h;draw()
+x=zoom==1?0:(.5-u)*w;y=zoom==1?0:(.5-v)*h;draw()
 }
 $('shot').onclick=()=>$('file').click()
 $('file').onchange=e=>{if(e.target.files[0])locate(e.target.files[0]);e.target.value=''}
 window.ondragover=e=>e.preventDefault()
 window.ondrop=e=>{e.preventDefault();if(e.dataTransfer.files.length)locate(e.dataTransfer.files[0])}
 $('resetPos').onclick=()=>{posNow=null;paint();transmit();$('shotStatus').textContent='位置を消去しました。'}
-function stopWatch(){watch=null;$('folder').textContent='フォルダ監視'}
-async function poll(dir,initial=false){
+let observer=null,scanTimer,scanning=false,lastShot=0
+const shotName=n=>n&&/[.](png|jpe?g)$/i.test(n)&&coords(n)
+function stopWatch(){
+watch=null;observer?.disconnect();observer=null;clearTimeout(scanTimer);scanning=false;$('folder').textContent='フォルダ監視'
+}
+function deliver(dir,f){
+if(dir!==watch||seen.has(f.name))return
+seen.add(f.name)
+if(f.lastModified<lastShot)return
+lastShot=f.lastModified;locate(f)
+}
+function changed(dir,records){
 if(dir!==watch)return
+let newest
+for(let r of records){
+let name=r.relativePathComponents?.at(-1)||r.changedHandle?.name
+if(r.type=='errored'||r.type=='unknown'){observer?.disconnect();observer=null;poll(dir);continue}
+if(r.type=='disappeared'){seen.delete(name);continue}
+if(!shotName(name)||seen.has(name))continue
+if(newest)seen.add(newest)
+newest=name
+}
+if(newest)deliver(dir,{name:newest,lastModified:Date.now()})
+}
+async function beginWatch(dir){
+watch=dir;seen=new Set();lastShot=0;$('folder').textContent='監視停止'
+if(window.FileSystemObserver){
+let ob
 try{
-let latest=null
+ob=new FileSystemObserver(records=>changed(dir,records))
+await ob.observe(dir)
+if(dir!==watch){ob.disconnect();return}
+observer=ob
+}catch{ob?.disconnect()}
+}
+await poll(dir,true)
+}
+async function poll(dir,initial=false){
+if(!dir||dir!==watch||scanning)return
+clearTimeout(scanTimer);scanning=true
+let start=performance.now(),latest=null
+try{
 for await(let entry of dir.values()){
 if(dir!==watch)return
-if(entry.kind!='file'||seen.has(entry.name)||!coords(entry.name)||!/[.](png|jpe?g)$/i.test(entry.name))continue
-if(!initial){let f=await entry.getFile();if(!latest||latest.lastModified<f.lastModified)latest=f}
-seen.add(entry.name)
+if(entry.kind!='file'||seen.has(entry.name)||!shotName(entry.name))continue
+if(initial){seen.add(entry.name);continue}
+try{
+let f=await entry.getFile()
+if(dir!==watch)return
+if(!latest||latest.lastModified<=f.lastModified){if(latest)seen.add(latest.name);latest=f}
+else seen.add(f.name)
+}catch{}
 }
 if(dir!==watch)return
-if(latest)locate(latest)
-if(initial)$('shotStatus').textContent='監視中 ｜ 次のゲーム内スクショ撮影で更新します。画像は送信されません。'
-setTimeout(()=>poll(dir),2500)
-}catch{if(dir==watch){stopWatch();$('shotStatus').textContent='フォルダを読み取れません。再選択してください。'}}
+if(latest)deliver(dir,latest)
+if(initial&&!lastShot)$('shotStatus').textContent=(observer?'変更通知で監視中':'高速監視中')+' ｜ 次のスクショで更新します。画像は送信されません。'
+scanning=false
+scanTimer=setTimeout(()=>poll(dir),observer?3000:Math.max(120,200-(performance.now()-start)))
+}catch{if(dir===watch){stopWatch();$('shotStatus').textContent='フォルダを読み取れません。再選択してください。'}}
 }
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&watch)poll(watch)})
+window.addEventListener('focus',()=>{if(watch)poll(watch)})
 $('folder').onclick=async()=>{
 if(watch){stopWatch();$('shotStatus').textContent='監視を停止しました。';return}
 if(!window.showDirectoryPicker){$('shotStatus').textContent='フォルダ監視にはPC版ChromeまたはEdgeを使用してください。';return}
-try{watch=await showDirectoryPicker({mode:'read'});seen=new Set();$('folder').textContent='監視停止';poll(watch,true)}catch(e){if(e.name!='AbortError')$('shotStatus').textContent='フォルダ選択が許可されませんでした。'}
+try{await beginWatch(await showDirectoryPicker({mode:'read'}))}catch(e){if(e.name!='AbortError')$('shotStatus').textContent='フォルダ選択が許可されませんでした。'}
 }
 function hideGallery(){clearTimeout(timer);$('gallery').hidden=true;active=-1}
 function showPic(delta=0){
