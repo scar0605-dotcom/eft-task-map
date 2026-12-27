@@ -85,7 +85,13 @@ body.app{--line:#303d40;--muted:#9cb1b2;--warm:#efc58a;background:#101719;color:
 <div class=row><label for=angle>視野の目安</label><input type=range id=angle min=40 max=140 value=90 step=5><output id=degrees>90°</output></div>
 <p>回転情報のあるスクショに矢印と扇を表示します。扇は方向の目安で、壁や遮蔽物は反映しません。</p>
 </dialog>
-<header><svg width="31" height="31" viewBox="0 0 32 32" fill="none" stroke="#edc380" stroke-width="2"><circle cx="16" cy="16" r="11"/><path d="M16 0v10m0 12v10M0 16h10m12 0h10M12 19l4-8 4 8z"/></svg><strong>RAID <em>ATLAS</em></strong><small>ESCAPE FROM TARKOV　/　タスクマップ</small><button id=locBtn>◎ 現在地</button><button id=teamOpen>パーティ / 視野</button><button style="margin-left:auto;color:#8be6d0;white-space:nowrap" id=overlay title="ゲームはボーダーレス推奨。小窓の上部をドラッグして移動">▣ オーバーレイ</button><button id=miniOptions title="オーバーレイ設定" aria-label="オーバーレイ設定">⚙</button>
+<style>
+body #view #cacheGuide:not([hidden]){display:flex;flex-direction:column;gap:0;border:0;background:transparent;padding:0;width:78px;top:8px;left:50%;pointer-events:none;filter:drop-shadow(0 0 1px #ffffffef) drop-shadow(0 0 2px #ffffffaa);color:#000}
+#cacheGuide svg{width:100%;height:auto;display:block;background:transparent}
+#cacheGuide span{font:900 13px/1 Arial,sans-serif;margin-top:-5px}
+body:not(.app) #view #cacheGuide:not([hidden]){width:clamp(46px,19vmin,74px);top:5%}
+body:not(.app) #cacheGuide span{font-size:11px}
+</style><header><svg width="31" height="31" viewBox="0 0 32 32" fill="none" stroke="#edc380" stroke-width="2"><circle cx="16" cy="16" r="11"/><path d="M16 0v10m0 12v10M0 16h10m12 0h10M12 19l4-8 4 8z"/></svg><strong>RAID <em>ATLAS</em></strong><small>ESCAPE FROM TARKOV　/　タスクマップ</small><button id=locBtn>◎ 現在地</button><button id=teamOpen>パーティ / 視野</button><button style="margin-left:auto;color:#8be6d0;white-space:nowrap" id=overlay title="ゲームはボーダーレス推奨。小窓の上部をドラッグして移動">▣ オーバーレイ</button><button id=miniOptions title="オーバーレイ設定" aria-label="オーバーレイ設定">⚙</button>
 <dialog id=miniSettings style="background:#141f22;color:white;border:1px solid #426268;border-radius:14px;width:min(385px,94vw)">
 <div class=row><b>オーバーレイ設定</b><button style="margin-left:auto" onclick="this.closest('dialog').close()">閉じる</button></div>
 <p><label>形状<select id=shape><option value=square>四角</option><option value=round>丸型</option></select></label></p>
@@ -102,7 +108,7 @@ body.app{--line:#303d40;--muted:#9cb1b2;--warm:#efc58a;background:#101719;color:
 <div class=row><select id=trader style="flex:1;min-width:0"><option value="">全トレーダー</option></select><select id=filter><option>このMAP</option><option>全MAP</option><option>選択中</option><option>ストーリー</option></select></div>
 <label style="font-size:12px;color:#acbfbe">並び順<select id=sort style="flex:1;padding:6px"><option value="">標準</option><option value="low">トレーダーLL 低い順</option><option value="high">トレーダーLL 高い順</option><option value="kana">五十音順（タスク名）</option><option value="abc">英字順（A → Z）</option></select></label><div id=list></div></aside><section><nav id=tabs></nav><div id=bar><select id=mapSelect aria-label="MAP選択"></select><select id=exits aria-label="脱出地点" title="水色：PMC ／ 黄緑：SCAV ／ 金色：共用。矢印は地図範囲外。利用条件はゲーム内で確認" style="font-size:12px;padding:6px;color:#ffdb8b"><option value=pmc>脱出：PMC＋共用</option><option value=scav>脱出：SCAV＋共用</option><option value=all>脱出：すべて</option><option value=off>脱出：非表示</option></select><select id=floor style="position:absolute;left:8px;top:8px;font-size:12px"></select><div id=layerGroup><button id=layerButton aria-label="表示設定：トランジット、最寄りスタッシュ、隠しスタッシュ、AI SCAV、BOSS、PMC、プレイヤーSCAV">表示設定 ▾</button><div id=layerPanel hidden><div id=guides><label style="color:#efbaff"><input type=checkbox id=transit checked>◆ トランジット</label><label style="color:#ffda63"><input type=checkbox id=cacheOn checked>➤ 最寄りスタッシュ（100m以内）</label><small id=cacheNote></small></div><div id=layers><label style="color:#ff85aa;--c:#ff5681"><input type=checkbox id=bossOn>★ BOSS</label><input type=file id=file hidden accept="image/*"></div><div id=bossBar style="display:flex;gap:14px;overflow:auto;white-space:nowrap;font-size:12px;margin:0 12px"></div><small>出現候補を表示します。設定はMAP別に保存されます。</small></div></div></div>
 <div id=teamRibbon></div>
-<div id=view><div id=plane><img id=pic draggable=false><div id=pins></div><div id=crew></div><div id=here hidden></div></div><canvas id=spots></canvas><div id=cacheArrow hidden><svg viewBox="0 0 32 32" width="100%" height="100%"><path d="M16 2 L29 26 L16 20 L3 26 Z" fill="#ffe13e" stroke="#161506" stroke-width="2.3" stroke-linejoin="round"/></svg></div><div id=cacheGuide hidden><b>➤</b><span></span></div><div id=tools><button id=plus>＋</button><button id=minus>−</button><button id=fit title="全体表示">⛶</button></div><div hidden id=tip></div></div><div id=statusbar><div id=legend></div><span id=miniStatus></span><button id=aboutBtn>凡例・出典</button></div>
+<div id=view><div id=plane><img id=pic draggable=false><div id=pins></div><div id=crew></div><div id=here hidden></div></div><canvas id=spots></canvas><div id=cacheGuide hidden><svg viewBox="0 0 100 100" aria-label="最寄りスタッシュへの方角"><circle cx="50" cy="50" r="36" fill="none" stroke="#000" stroke-width="3.2"/><text x="50" y="10.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="900" fill="#000">N</text><path d="M50 21 L66 74 L50 63 L34 74 Z" fill="#000"/></svg><span></span></div><div id=tools><button id=plus>＋</button><button id=minus>−</button><button id=fit title="全体表示">⛶</button></div><div hidden id=tip></div></div><div id=statusbar><div id=legend></div><span id=miniStatus></span><button id=aboutBtn>凡例・出典</button></div>
 </section></main>
 <script>/*
 The MIT License (MIT)
@@ -222,33 +228,14 @@ nearest={u,v,meters,bearing,delta}
 }
 return nearest&&nearest.meters<=100.00000001?nearest:null
 }
-function paintGuide(ctx){
-let wrap=$('cacheGuide'),p=$('cacheOn').checked?nearestCache():null
-let arrow=$('cacheArrow');arrow.hidden=true;wrap.hidden=!p
+function paintGuide(){
+let g=$('cacheGuide'),p=$('cacheOn').checked?nearestCache():null
+g.hidden=!p
 if(!p)return
-let {u,v,meters,bearing,delta}=p
-let text=meters<1?'足元':delta===null?'地図上 '+Math.round(bearing)%360+'°':Math.abs(delta)<1?'正面':Math.abs(delta)>179?'真後ろ':(delta>0?'右 ':'左 ')+Math.round(Math.abs(delta))+'°'
-let angle=delta??bearing
-wrap.querySelector('b').hidden=meters<1;wrap.querySelector('b').style.transform='rotate('+(angle-90)+'deg)'
-wrap.querySelector('span').textContent='最寄り '+(meters<1?'1m未満':Math.round(meters)+' m')+'　'+text
-wrap.title='隠しスタッシュの出現候補 ｜ 地図の上を0°として時計回り '+Math.round(bearing)%360+'° ｜ 撮影地点からの水平距離'
-let ax=ctx.canvas.width/2+x+w*(posNow.u-.5),ay=ctx.canvas.height/2+y+h*(posNow.v-.5)
-let bx=ctx.canvas.width/2+x+w*(u-.5),by=ctx.canvas.height/2+y+h*(v-.5)
-ctx.save()
-let distance=Math.hypot(bx-ax,by-ay)
-if(meters>=1&&distance>0){
-let offset=distance<45?-29:Math.min(40,distance-20)
-let px=ax+offset*(bx-ax)/distance,py=ay+offset*(by-ay)/distance
-arrow.hidden=false
-arrow.style.left=px+'px';arrow.style.top=py+'px'
-arrow.style.transform='translate(-50%,-50%) rotate('+bearing+'deg)'
-}
-ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by)
-ctx.lineWidth=4;ctx.strokeStyle='#141409ab';ctx.stroke()
-ctx.setLineDash([5,4]);ctx.lineWidth=2;ctx.strokeStyle='#ffdb53';ctx.stroke()
-ctx.setLineDash([]);ctx.beginPath();ctx.arc(bx,by,9,0,2*Math.PI);ctx.lineWidth=4;ctx.strokeStyle='#101616';ctx.stroke()
-ctx.lineWidth=2;ctx.strokeStyle='#ffdb53';ctx.stroke()
-ctx.fillStyle='#ffdb53';ctx.beginPath();ctx.moveTo(bx,by-5);ctx.lineTo(bx+5,by);ctx.lineTo(bx,by+5);ctx.lineTo(bx-5,by);ctx.closePath();ctx.fill();ctx.restore()
+let {meters,bearing}=p,path=g.querySelector('path')
+path.style.display=meters<1?'none':''
+path.setAttribute('transform','rotate('+bearing+' 50 50)')
+g.querySelector('span').textContent=meters<1?'足元':Math.round(meters)+' m'
 }
 $('cacheOn').onchange=()=>{paint();saveMap()}
 
@@ -846,7 +833,7 @@ for(let style of document.querySelectorAll('style'))d.head.append(style.cloneNod
 let css=d.createElement('style')
 css.textContent='body{height:100dvh;overflow:hidden}#view{height:100%;width:100%}#miniTitle{position:absolute;top:5px;left:6px;padding:3px 7px;background:#081416cc;border-radius:5px;font-size:11px;color:#ffe3ad;pointer-events:none;z-index:8}#tools{right:6px;bottom:6px;gap:3px;opacity:.7}#tools:hover{opacity:1}#tools button{padding:3px 7px;font-size:15px}.pin{min-width:23px;height:23px;font-size:10px;padding:0 3px;pointer-events:none}'
 css.textContent+='body{display:grid;place-items:center;background:black}#view{z-index:1;background:transparent}#pic,#spots,#pins{opacity:var(--mapOpacity,1)}#tools,#miniTitle{display:none!important}';d.head.append(css)
-d.body.innerHTML='<div id=view><div id=plane><img id=pic draggable=false><div id=pins></div><div id=crew></div><div id=here hidden></div></div><canvas id=spots></canvas><div id=cacheArrow hidden><svg viewBox="0 0 32 32" width="100%" height="100%"><path d="M16 2 L29 26 L16 20 L3 26 Z" fill="#ffe13e" stroke="#161506" stroke-width="2.3" stroke-linejoin="round"/></svg></div><div id=cacheGuide hidden><b>➤</b><span></span></div><div id=miniTitle></div><div id=tools><button title="拡大">＋</button><button title="縮小">−</button><button title="現在地に戻る">◎</button><button title="全体表示">⛶</button></div></div>'
+d.body.innerHTML='<div id=view><div id=plane><img id=pic draggable=false><div id=pins></div><div id=crew></div><div id=here hidden></div></div><canvas id=spots></canvas><div id=cacheGuide hidden><svg viewBox="0 0 100 100" aria-label="最寄りスタッシュへの方角"><circle cx="50" cy="50" r="36" fill="none" stroke="#000" stroke-width="3.2"/><text x="50" y="10.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="900" fill="#000">N</text><path d="M50 21 L66 74 L50 63 L34 74 Z" fill="#000"/></svg><span></span></div><div id=miniTitle></div><div id=tools><button title="拡大">＋</button><button title="縮小">−</button><button title="現在地に戻る">◎</button><button title="全体表示">⛶</button></div></div>'
 configure();let view=d.getElementById('view')
 function resize(f){let next=Math.max(1,Math.min(16,pipScale*f));offsetX*=next/pipScale;offsetY*=next/pipScale;pipScale=next;saveMap();if(next===1)offsetX=offsetY=0;renderMini()}
 let buttons=view.querySelectorAll('button')
@@ -879,7 +866,7 @@ Object.assign(p,{guide:$('cacheOn').checked,sel:sel.slice(),enabled:enabled.slic
 try{localStorage.setItem(profileKey(map),JSON.stringify(p))}catch{}
 }
 function loadMap(k){
-let p=profiles[k];currentProfile=k;$('cacheOn').disabled=!POI[k][0].length;$('cacheOn').checked=p.guide;$('cacheNote').textContent=POI[k][0].length?'100m以内の候補のみ案内。地図の矢印は目的地の方向、上部の矢印は撮影時の正面が基準です。':'このMAPにはスタッシュの座標データがありません。';sel=p.sel.slice();enabled=p.enabled.slice()
+let p=profiles[k];currentProfile=k;$('cacheOn').disabled=!POI[k][0].length;$('cacheOn').checked=p.guide;$('cacheNote').textContent=POI[k][0].length?'地図の上を北として、100m以内で最も近い候補の方角と直線距離を表示します。':'このMAPにはスタッシュの座標データがありません。';sel=p.sel.slice();enabled=p.enabled.slice()
 $('exits').value=p.exits;transitVisible=p.transit;$('transit').checked=transitVisible
 $('bossOn').checked=p.boss;offBoss.clear();p.off.forEach(n=>offBoss.add(n))
 $('layers').querySelectorAll('label:not(:has(#bossOn)) input').forEach((el,i)=>el.checked=enabled[i])
