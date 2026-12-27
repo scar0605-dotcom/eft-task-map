@@ -282,11 +282,18 @@ else if(compassWindow&&!compassWindow.closed)compassWindow.close()
 compassWindow=null
 $('dialStatus').textContent=''
 }
-$('cacheWindow').onchange=()=>{
-if(!$('cacheWindow').checked)return closeDial()
+let lastWasDial=false
+
+$('cacheWindow').onchange=async()=>{
+if(!$('cacheWindow').checked){lastWasDial=false;return closeDial()}
 if(!desktop){
-let win=window.open('about:blank','_blank','popup=yes,width=205,height=215,resizable=yes')
-if(!win){$('cacheWindow').checked=false;$('dialStatus').textContent='ポップアップを許可してください。';return}
+let win
+try{win=await documentPictureInPicture.requestWindow({width:210,height:220,preferInitialWindowPlacement:true})}
+catch{closeDial();$('dialStatus').textContent='最前面表示を開けません。PC版ChromeまたはEdgeでページを直接開いてください。';return}
+if(!$('cacheWindow').checked){win.close();return}
+lastWasDial=true
+win.addEventListener('keydown',overlayKey)
+$('dialStatus').textContent='方位を最前面で表示中'
 compassWindow=win
 let d=win.document
 d.title='RAID ATLAS ｜ 方位'
@@ -843,6 +850,7 @@ $('exits').onchange=()=>{try{localStorage.raidExits=$('exits').value}catch{}pain
 
 let pip=null,pendingView=false,pipScale=1,followMe=false,offsetX=0,offsetY=0,lastMap='',lastPos=null
 const desktop=!!window.chrome?.webview&&location.hostname==='atlas.local'
+if(!desktop)$('cacheWindow').parentElement.after(Object.assign(document.createElement('small'),{textContent:'最前面の小窓はミニマップと方位の切替式です。同時に見るには「オーバーレイ」にチェックしてください。'}))
 let gameFeed=null,alignTimer=0
 function stopFeed(){
 if(gameFeed)for(let t of gameFeed.getTracks())t.stop()
@@ -899,7 +907,7 @@ if(!e.code||e.code==='F12'||(!e.ctrlKey&&!e.altKey&&!e.shiftKey&&!/^(F\d+|Numpad
 return keySave({code:e.code,alt:e.altKey,ctrl:e.ctrlKey,shift:e.shiftKey})
 }
 if(e.code!==keyPref.code||e.altKey!==keyPref.alt||e.ctrlKey!==keyPref.ctrl||e.shiftKey!==keyPref.shift)return
-e.preventDefault();$('overlay').click()
+e.preventDefault();if(lastWasDial){if(compassWindow&&!compassWindow.closed)closeDial();else $('cacheWindow').click();return}$('overlay').click()
 }
 
 window.addEventListener('keydown',overlayKey)
@@ -957,8 +965,9 @@ $('overlay').onclick=async()=>{
 if(pip&&!pip.closed){pip.close();return}
 if(!desktop&&!window.documentPictureInPicture){alert('オーバーレイはPC版ChromeまたはEdgeでこのページを直接開いてご利用ください。');return}
 try{
-let win=desktop?window.open('about:blank','_blank'):await documentPictureInPicture.requestWindow({width:400,height:400})
+let win=desktop?window.open('about:blank','_blank'):await documentPictureInPicture.requestWindow({width:400,height:400,preferInitialWindowPlacement:true})
 if(desktop){for(let i=0;i<100&&!win?.document?.body;i++)await new Promise(r=>setTimeout(r,30))}
+lastWasDial=false
 pip=win
 let d=win.document
 d.title='RAID ATLAS'
