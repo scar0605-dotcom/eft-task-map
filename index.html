@@ -81,7 +81,7 @@ body.app{--line:#303d40;--muted:#9cb1b2;--warm:#efc58a;background:#101719;color:
 <div class=row><button id=copyRoom class=primary>リンクをコピー</button><button id=leaveRoom>退出</button></div>
 <p id=members></p>
 </div>
-<p id=teamState></p><hr>
+<p id=teamState></p><hr><b>現在地ピン</b><small>　この端末での表示色</small><div id=memberColors></div><div class=row><label for=markerSize>サイズ</label><input type=range min=80 max=180 step=10 id=markerSize><output id=markerValue></output></div><hr>
 <div class=row><label for=angle>視野の目安</label><input type=range id=angle min=40 max=140 value=90 step=5><output id=degrees>90°</output></div>
 <p>回転情報のあるスクショに矢印と扇を表示します。扇は方向の目安で、壁や遮蔽物は反映しません。</p>
 </dialog>
@@ -91,7 +91,25 @@ body #view #cacheGuide:not([hidden]){display:flex;flex-direction:column;gap:0;bo
 #cacheGuide span{font:900 13px/1 Arial,sans-serif;margin-top:-5px}
 body:not(.app) #view #cacheGuide:not([hidden]){width:clamp(46px,19vmin,74px);top:5%}
 body:not(.app) #cacheGuide span{font-size:11px}
-</style><header><svg width="31" height="31" viewBox="0 0 32 32" fill="none" stroke="#edc380" stroke-width="2"><circle cx="16" cy="16" r="11"/><path d="M16 0v10m0 12v10M0 16h10m12 0h10M12 19l4-8 4 8z"/></svg><strong>RAID <em>ATLAS</em></strong><small>ESCAPE FROM TARKOV　/　タスクマップ</small><button id=locBtn>◎ 現在地</button><button id=teamOpen>パーティ / 視野</button><button style="margin-left:auto;color:#8be6d0;white-space:nowrap" id=overlay title="ゲームはボーダーレス推奨。小窓の上部をドラッグして移動">▣ オーバーレイ</button><button id=miniOptions title="オーバーレイ設定" aria-label="オーバーレイ設定">⚙</button>
+</style><style>
+#memberColors{display:grid;gap:6px;margin:10px 0;max-height:165px;overflow:auto}
+#memberColors label{padding:5px 8px;background:#0f181b;border-radius:7px}
+#memberColors span{flex:1;overflow-wrap:anywhere}
+#teamBox #memberColors input[type=color]{width:46px;height:31px;margin:0;padding:1px;border:none;background:none}
+#memberColors button{font-size:11px;padding:4px 7px;min-height:26px}
+#teamBox{max-height:92dvh;overflow:auto}
+#view #here,#view .mate{transform:translate(-50%,-50%) scale(var(--pinScale,1))!important;box-sizing:border-box;width:13px;height:13px;border:1.5px solid white;box-shadow:0 0 0 2px #061013,0 0 8px 2px var(--tone);background:var(--tone)}
+#view #here{z-index:2}#view #crew{z-index:1}#view #spots{z-index:3}#view #pins{z-index:4}
+#view #here:before,#view .mate:before{content:'';position:absolute;width:var(--ring,23px);height:var(--ring,23px);box-sizing:border-box;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:100%;border:2.5px solid var(--tone);box-shadow:0 0 0 1px #000c,inset 0 0 0 1px #000c,0 0 7px var(--tone)}
+#view .mate:before{border-style:dashed}
+#view .ray:before{top:calc(-7px - var(--extra,0px));left:9px;border-left-width:6px;border-right-width:6px;border-bottom-width:9px;filter:drop-shadow(0 0 1px white) drop-shadow(0 1px 2px black)}
+#view #pins .pin{padding:0;min-height:0;min-width:0;font:700 11px/1 Arial;border:1px solid #fff9;box-shadow:0 1px 4px black}
+#view #pins .lead{position:absolute;display:block;height:1.5px;background:var(--c);box-shadow:0 0 2px 1px #071216;transform-origin:left center;pointer-events:none}
+#view #pins .taskPoint{position:absolute;transform:translate(-50%,-50%);min-width:0;min-height:0;width:9px;height:9px;background:var(--c);border-radius:100%;border:1.5px solid white;box-shadow:0 0 0 1.5px #071216;padding:0;pointer-events:auto}
+#view #pins .taskPoint:hover{outline:3px solid var(--c)}
+body:not(.app) #view #pins .taskPoint{pointer-events:none}
+</style>
+<header><svg width="31" height="31" viewBox="0 0 32 32" fill="none" stroke="#edc380" stroke-width="2"><circle cx="16" cy="16" r="11"/><path d="M16 0v10m0 12v10M0 16h10m12 0h10M12 19l4-8 4 8z"/></svg><strong>RAID <em>ATLAS</em></strong><small>ESCAPE FROM TARKOV　/　タスクマップ</small><button id=locBtn>◎ 現在地</button><button id=teamOpen>パーティ / 視野</button><button style="margin-left:auto;color:#8be6d0;white-space:nowrap" id=overlay title="ゲームはボーダーレス推奨。小窓の上部をドラッグして移動">▣ オーバーレイ</button><button id=miniOptions title="オーバーレイ設定" aria-label="オーバーレイ設定">⚙</button>
 <dialog id=miniSettings style="background:#141f22;color:white;border:1px solid #426268;border-radius:14px;width:min(385px,94vw)">
 <div class=row><b>オーバーレイ設定</b><button style="margin-left:auto" onclick="this.closest('dialog').close()">閉じる</button></div>
 <p><label>形状<select id=shape><option value=square>四角</option><option value=round>丸型</option></select></label></p>
@@ -187,7 +205,7 @@ function draw(){if(!miniDoc){clearTimeout(saveTimer);saveTimer=setTimeout(saveMa
 let b=M[map],ratio=Math.abs((b.x-b.X)/(b.z-b.Z));if(map=='factory')ratio=1/ratio
 let inset=miniDoc||zoom>1?0:Math.min(32,V.clientHeight*.06);w=Math.max(1,Math.min(V.clientWidth-inset,(V.clientHeight-inset)*ratio))*zoom;h=w/ratio
 Object.assign($('plane').style,{width:w+'px',height:h+'px',left:((V.clientWidth-w)/2+x)+'px',top:((V.clientHeight-h)/2+y)+'px'})
-$('pins').innerHTML=points.map(({q,i,id},j)=>'<button class=pin data-index="'+i+'" style="--c:'+color(i)+';left:'+q.u*100+'%;top:'+q.v*100+'%" onclick="popup('+j+')">'+id+'</button>').join('');paint()
+paint()
 }
 function popup(j){let {q,i,id}=points[j],a=T[i],t=$('tip');t.hidden=false;t.style.setProperty('--c',color(i));t.innerHTML='<b>'+id+'　'+esc(a.n)+'</b>　'+link(a)+'<br>'+esc(q.d)+'<br><small>'+(a.story?'参考位置・進行段階と分岐はWikiで確認':'ゲーム内の高さ Y = '+q.h)+'　クリックで閉じる</small>'}
 function focusPin(i,l){let q=T[i].p[l];if(map!=q.k){if(!profiles[q.k].sel.includes(i))profiles[q.k].sel.push(i);changeMap(q.k)}zoom=3;draw();x=(.5-q.u)*w;y=(.5-q.v)*h;draw();popup(points.findIndex(p=>p.q==q))}
@@ -258,9 +276,10 @@ ctx.fill();ctx.stroke()
 })
 for(let {q,i} of points)if(q.area){
 ctx.save();ctx.beginPath();for(let [u,v] of q.area)ctx.lineTo(c.width/2+x+w*(u-.5),c.height/2+y+h*(v-.5));ctx.closePath();ctx.strokeStyle=color(i);ctx.fillStyle=color(i)+'33';ctx.fill();ctx.stroke();ctx.restore()}
-paintBoss(ctx);paintCrew(ctx);paintGuide(ctx);paintExits(ctx);$('here').hidden=!posNow||posNow.k!=map
+paintBoss(ctx);paintCrew(ctx);paintGuide(ctx);$('here').hidden=!posNow||posNow.k!=map
 $('resetPos').hidden=$('here').hidden
 if(!$('here').hidden){$('here').style.left=posNow.u*100+'%';$('here').style.top=posNow.v*100+'%'}
+drawTasks();paintExits(ctx)
 }
 function coords(n){
 let a=n.split('_').find(s=>/^-?\d+(?:[.,]\d+)?[,]\s+-?\d+(?:[.,]\d+)?[,]\s+-?\d+(?:[.,]\d+)?$/.test(s))
@@ -539,19 +558,87 @@ g.addColorStop(0,tone+'62');g.addColorStop(.72,tone+'30');g.addColorStop(1,tone+
 ctx.fillStyle=g;ctx.strokeStyle=tone+'65';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,r,a-spread,a+spread);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()
 let ray=document.createElement('i');ray.className='ray';ray.style.setProperty('--angle',p.dir+'deg');ray.style.setProperty('--tone',tone);el.append(ray);if(Math.cos(a+Math.PI/2)<-.6){let label=el.querySelector('span');if(label)label.style.top='-29px'}
 }
+const playerPrefs={colors:{},scale:100}
+try{let a=JSON.parse(localStorage.raidPlayerStyle);if(a?.colors)playerPrefs.colors=a.colors;if(a?.scale>=80&&a.scale<=180)playerPrefs.scale=a.scale}catch{}
+function playerColor(id,def){let v=playerPrefs.colors[id];return /^#[0-9a-f]{6}$/i.test(v)?v:def}
+function memberKey(m){
+return 'nick:'+m.nick+([...members.values()].filter(a=>a.nick===m.nick).length>1?':'+m.id:'')
+}
+function updatePlayers(){
+for(let m of members.values())m.color=playerColor(memberKey(m),m.defaultColor)
+try{localStorage.raidPlayerStyle=JSON.stringify(playerPrefs)}catch{}
+ribbon();paint()
+}
+let colorSignature=''
+function colorPanel(){
+let sig=JSON.stringify([...members.keys()])
+if(colorSignature===sig)return
+colorSignature=sig
+let panel=$('memberColors')
+panel.replaceChildren()
+let rows=[['self','自分','#00eaff'],...[...members.values()].map((m,i)=>[memberKey(m),'仲間 '+(i+1)+'　'+m.nick,m.defaultColor])]
+for(let [key,name,base] of rows){
+let row=document.createElement('label'),tag=document.createElement('span'),picker=document.createElement('input'),reset=document.createElement('button')
+picker.type='color';picker.value=playerColor(key,base);picker.setAttribute('aria-label',name+'のピン色');tag.textContent=name
+reset.textContent='初期色';reset.type='button'
+picker.oninput=()=>{playerPrefs.colors[key]=picker.value;updatePlayers()}
+reset.onclick=e=>{e.preventDefault();delete playerPrefs.colors[key];picker.value=base;updatePlayers()}
+row.append(picker,tag,reset);panel.append(row)
+}
+}
+$('markerSize').value=playerPrefs.scale
+$('markerValue').textContent=playerPrefs.scale+'%'
+$('markerSize').oninput=e=>{playerPrefs.scale=Number(e.target.value);$('markerValue').textContent=playerPrefs.scale+'%';updatePlayers()}
+function drawTasks(){
+let W=V.clientWidth,H=V.clientHeight,small=!!miniDoc||W<500,arr=points.map(({q,i,id},j)=>({j,id,i,px:w*q.u,py:h*q.v,a:W/2+x+w*(q.u-.5),b:H/2+y+h*(q.v-.5)}))
+let placed=[],targets=arr.map(t=>[t.a,t.b])
+for(let p of [posNow,...[...members.values()].map(m=>m.pos)])if(p?.k===map)targets.push([W/2+x+w*(p.u-.5),H/2+y+h*(p.v-.5)])
+for(let i=0;i<4;i++)if(enabled[i])for(let pair of POI[map][i]){
+let [u,v]=xy(...pair);targets.push([W/2+x+w*(u-.5),H/2+y+h*(v-.5)])
+}
+let body='',dots=''
+for(let {j,id,i,px,py,a,b} of arr){
+if(a<0||b<0||a>W||b>H)continue
+let width=(small?12:15)+id.length*(small?6:7),height=small?18:21
+let dx=0,dy=0,best=Infinity
+for(let r of [1,1.7,2.4])for(let [sx,sy] of [[1,-1],[1,1],[-1,-1],[-1,1],[0,-1],[0,1],[1,0],[-1,0]]){
+let X=sx*(width/2+10)*r,Y=sy*(height/2+10)*r,cx=a+X,cy=b+Y
+let cost=Math.hypot(X,Y)+(sx===0||sy===0?12:0)
+if(cx-width/2<1||cx+width/2>W-1||cy-height/2<1||cy+height/2>H-1)cost+=10000
+if(placed.some(([x0,y0,w0])=>Math.abs(cx-x0)<(width+w0)/2+4&&Math.abs(cy-y0)<height+4))cost+=2000
+if(targets.some(([x0,y0])=>Math.abs(cx-x0)<width/2+9&&Math.abs(cy-y0)<height/2+9))cost+=300
+if(cost<best){best=cost;dx=X;dy=Y}
+}
+placed.push([a+dx,b+dy,width])
+let pos='--c:'+color(i)+';left:'+px+'px;top:'+py+'px;',attr='data-index="'+i+'" onclick="popup('+j+')"'
+body+='<i class=lead style="'+pos+'width:'+Math.hypot(dx,dy)+'px;transform:rotate('+Math.atan2(dy,dx)+'rad)"></i><button class=pin '+attr+' style="--c:'+color(i)+';left:'+(px+dx)+'px;top:'+(py+dy)+'px;width:'+width+'px;height:'+height+'px">'+id+'</button>'
+dots+='<button class=taskPoint '+attr+' aria-label="タスク '+id+' の位置" style="'+pos+'"></button>'
+}
+$('pins').innerHTML=body+dots
+}
+
 function paintCrew(ctx){
+let self=playerColor('self','#00eaff')
+$('here').style.setProperty('--tone',self)
+V.style.setProperty('--pinScale',playerPrefs.scale/100*(miniDoc||V.clientWidth<500?1.22:1))
+let anchors=[]
+if(posNow?.k===map)anchors.push(posNow)
+
 $('crew').replaceChildren();$('here').replaceChildren()
 if(posNow&&posNow.k==map){
 
-sector(ctx,posNow,'#00eaff',$('here'))
+sector(ctx,posNow,self,$('here'))
 }
 for(let m of members.values()){
 let p=m.pos;if(!p||p.k!=map)continue
 let el=document.createElement('div');el.className='mate';el.style.left=p.u*100+'%';el.style.top=p.v*100+'%';el.style.setProperty('--tone',m.color)
+let extra=anchors.filter(t=>Math.hypot(w*(p.u-t.u),h*(p.v-t.v))<13).length*5
+anchors.push(p)
+el.style.setProperty('--ring',23+2*extra+'px');el.style.setProperty('--extra',extra+'px')
 $('crew').append(el);sector(ctx,p,m.color,el)
 }
 }
-function ribbon(){
+function ribbon(){colorPanel();
 let r=$('teamRibbon');r.replaceChildren()
 $('teamOpen').textContent=party?'パーティ '+(members.size+1)+'人':'パーティ / 視野'
 if(!party)return
@@ -587,8 +674,8 @@ room.seqMap.set(m.id,m.seq)
 if(m.type=='leave')members.delete(m.id)
 else{
 if(members.size>=24&&!members.has(m.id))return
-m.last=Date.now();m.color=members.get(m.id)?.color||tones.find(t=>![...members.values()].some(a=>a.color==t))||tones[members.size%tones.length]
-members.set(m.id,m)
+m.last=Date.now();m.defaultColor=members.get(m.id)?.defaultColor||tones.find(t=>![...members.values()].some(a=>a.color==t))||tones[members.size%tones.length]
+members.set(m.id,m);m.color=playerColor(memberKey(m),m.defaultColor)
 if(m.type=='hello')transmit()
 }
 ribbon();paint()
@@ -617,7 +704,7 @@ client.on('error',()=>{if(room===party)statusText('接続エラー・再接続�
 client.on('close',()=>{if(room===party)statusText('再接続中…')})
 }
 function startTeam(code){join(code).catch(()=>statusText('接続に失敗しました。ブラウザと通信環境を確認してください。'))}
-$('teamOpen').onclick=()=>{hideGallery();$('teamBox').showModal()}
+$('teamOpen').onclick=()=>{hideGallery();colorPanel();$('teamBox').showModal()}
 $('teamClose').onclick=()=>$('teamBox').close()
 $('createRoom').onclick=()=>startTeam(b64(crypto.getRandomValues(new Uint8Array(16))))
 $('joinRoom').onclick=()=>startTeam($('invite').value.trim().split('#r=').pop().split('&')[0])
@@ -687,7 +774,7 @@ let match=items.find(t=>t.n==n&&Math.hypot(t.a-a,t.b-b)<20)
 if(match){match.f='shared';continue}
 items.push({n,f,a,b,ar})
 }
-items.sort((a,b)=>Number(b.f=='transit')-Number(a.f=='transit'));let taken=[...V.querySelectorAll('.pin,#floor,#tools,#here,.mate,#cacheGuide,#cacheArrow')].filter(el=>el.offsetWidth).map(el=>{let r=el.getBoundingClientRect(),q=V.getBoundingClientRect();return [r.left-q.left,r.top-q.top,r.right-q.left,r.bottom-q.top]})
+items.sort((a,b)=>Number(b.f=='transit')-Number(a.f=='transit'));let taken=[...V.querySelectorAll('.pin,.taskPoint,#floor,#tools,#here,.mate,#cacheGuide,#cacheArrow')].filter(el=>el.offsetWidth).map(el=>{let r=el.getBoundingClientRect(),q=V.getBoundingClientRect();return [r.left-q.left,r.top-q.top,r.right-q.left,r.bottom-q.top]})
 for(let {n,f,a,b,ar} of items){
 let color={pmc:'#78e0ff',scav:'#c0f788',shared:'#ffdb8b',transit:'#efbaff'}[f],title=ar+(f=='transit'?n.slice(2):n),L=Math.min(W-8,Math.ceil(c.measureText(title).width)+14),left,top,best=Infinity
 for(let d=0;d<Math.min(H,240)&&d<best;d+=21)for(let dy of (d?[d,-d]:[0]))for(let dx of (a<W/2?[12,-L-12,-L/2]:[-L-12,12,-L/2])){
