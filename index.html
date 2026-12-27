@@ -117,7 +117,7 @@ body:not(.app) #view #pins .taskPoint{pointer-events:none}
 <p id=sizeLine hidden><label>サイズ<input type=range min=180 max=800 step=10 id=diameter value=360><output id=diameterVal></output></label></p>
 <div class=row><button id=miniFit>全体</button><button id=miniCenter>現在地</button><button id=miniMinus>−</button><button id=miniPlus>＋</button></div>
 <div id=browserKeys><p>小窓の表示切替　<button id=keyBind></button> <button id=keyReset>初期値</button></p><small id=keyNote></small><p><small>ボタンを押して変更。ブラウザの予約キーは動作しない場合があります。ゲーム操作中のキーは補助ツールで設定してください。</small></p></div>
-<div id=glass hidden><button id=capture>ゲーム映像を重ねる</button><p id=feedInfo style="color:#8be6d0"></p><small>小窓を開いてから、同じ画面でボーダーレス表示したゲームのウィンドウだけを選んでください。映像の上に地図を合成します。録画・送信は行いません。位置ずれや遅延が生じることがあります。小窓を閉じると合成も停止します。</small></div><p id=miniHelp style="font-size:13px;color:#c0d1d0">小窓ではホイールで拡大、ドラッグで地図を移動。ブラウザ版は外枠が残り、映像を重ねない場合は濃さを下げると背景が黒くなります。</p>
+<div id=glass hidden><button id=capture>ゲーム映像を重ねる</button><p id=feedInfo style="color:#8be6d0"></p><small>小窓を開いてから、同じ画面でボーダーレス表示したゲームのウィンドウだけを選んでください。映像の上に地図を合成します。録画・送信は行いません。位置ずれや遅延が生じることがあります。小窓を閉じると合成も停止します。</small></div><p id=miniHelp style="font-size:13px;color:#c0d1d0">小窓にマウスを乗せると下部に操作ボタンが出ます。◎で現在地を中心に追従、⛶で全体表示。ブラウザ版は外枠が残り、映像を重ねない場合は濃さを下げると背景が黒くなります。</p>
 </dialog>
 <a class=wikiTop href="https://wikiwiki.jp/eft/" target="_blank">日本語Wiki ↗</a></header>
 <dialog id=locBox><div class=row><b>現在地とスクリーンショット</b><button style="margin-left:auto" onclick="this.closest('dialog').close()">閉じる</button></div><div id=shotStatus>MAPを選んでゲーム標準のスクショをドロップ。撮影時の位置を表示します。湧き・スタッシュは出現候補です。</div><div class=row><button id=shot>◎ 現在地を読込</button><button id=folder>フォルダ監視</button><button id=changeFolder hidden>変更</button><button id=forgetFolder hidden>設定削除</button><button id=resetPos hidden>位置を消す</button></div><p><small>ゲーム標準のスクリーンショットは地図に直接ドロップできます。位置は撮影時点のものです。</small></p></dialog>
@@ -795,7 +795,7 @@ c.restore()
 try{$('exits').value=localStorage.raidExits||'pmc'}catch{}
 $('exits').onchange=()=>{try{localStorage.raidExits=$('exits').value}catch{}paint()}
 
-let pip=null,pendingView=false,pipScale=1,offsetX=0,offsetY=0,lastMap='',lastPos=null
+let pip=null,pendingView=false,pipScale=1,followMe=false,offsetX=0,offsetY=0,lastMap='',lastPos=null
 const desktop=!!window.chrome?.webview&&location.hostname==='atlas.local'
 let gameFeed=null,alignTimer=0
 function stopFeed(){
@@ -869,14 +869,14 @@ if(!pip||pip.closed)return
 let view=pip.document.getElementById('view')
 if(!view)return
 view.style.setProperty('--mapOpacity',desktop?'1':String(opacity/100))
-view.style.clipPath=round?'circle(49.9% at center)':'none'
+view.classList.toggle('roundMini',round);view.style.clipPath=round?'circle(49.9% at center)':'none'
 view.style.width=view.style.height=round?'100vmin':'100%'
 refreshMini()
 }
 try{let a=JSON.parse(localStorage.miniPrefs);if(a){$('shape').value=a[0];$('alpha').value=a[1];$('diameter').value=a[2]}}catch{}
 if(desktop){
 $('sizeLine').hidden=false;$('alphaName').textContent='不透明度'
-$('miniHelp').textContent='小窓をドラッグして移動。ホイールで拡大、Shift＋ドラッグで地図を移動します。数値を下げるとゲーム画面が透けます。'
+$('miniHelp').textContent='小窓の下部にマウスを合わせ、◎で自分を中心に追従、⛶で全体表示。小窓をドラッグして移動。ホイールで拡大、Shift＋ドラッグで地図を移動します。数値を下げるとゲーム画面が透けます。'
 }
 $('miniOptions').onclick=()=>$('miniSettings').showModal()
 for(let id of ['shape','alpha','diameter'])$(id).oninput=configure
@@ -895,14 +895,14 @@ if(!view||!view.clientWidth||!view.clientHeight)return
 let original=[V,w,h,zoom,x,y],src=$('pic').src
 if(lastMap!=map||lastPos!==posNow){offsetX=offsetY=0;lastMap=map;lastPos=posNow}
 try{
-miniDoc=d;V=view
+miniDoc=d;V=view;view.querySelector('#tools button:nth-child(3)').setAttribute('aria-pressed',String(followMe))
 let image=$('pic')
 if(image.src!==src)image.src=src
 zoom=pipScale
 let b=M[map],ratio=Math.abs((b.x-b.X)/(b.z-b.Z));if(map=='factory')ratio=1/ratio
 let width=Math.min(V.clientWidth,V.clientHeight*ratio)*zoom
-x=offsetX+(posNow&&zoom>1?(.5-posNow.u)*width:0)
-y=offsetY+(posNow&&zoom>1?(.5-posNow.v)*width/ratio:0)
+x=offsetX+(posNow&&(followMe||zoom>1)?(.5-posNow.u)*width:0)
+y=offsetY+(posNow&&(followMe||zoom>1)?(.5-posNow.v)*width/ratio:0)
 draw()
 $('miniTitle').textContent=names(map)+(posNow?' · '+new Date(posNow.time).toLocaleTimeString('ja-JP'):'')
 }finally{miniDoc=null;[V,w,h,zoom,x,y]=original}
@@ -919,16 +919,16 @@ d.title='RAID ATLAS'
 for(let style of document.querySelectorAll('style'))d.head.append(style.cloneNode(true))
 let css=d.createElement('style')
 css.textContent='body{height:100dvh;overflow:hidden}#view{height:100%;width:100%}#miniTitle{position:absolute;top:5px;left:6px;padding:3px 7px;background:#081416cc;border-radius:5px;font-size:11px;color:#ffe3ad;pointer-events:none;z-index:8}#tools{right:6px;bottom:6px;gap:3px;opacity:.7}#tools:hover{opacity:1}#tools button{padding:3px 7px;font-size:15px}.pin{min-width:23px;height:23px;font-size:10px;padding:0 3px;pointer-events:none}'
-css.textContent+='body{display:grid;place-items:center;background:black}#view{z-index:1;background:transparent}#pic,#spots,#pins{opacity:var(--mapOpacity,1)}#tools,#miniTitle{display:none!important}';d.head.append(css)
-d.body.innerHTML='<div id=view><div id=plane><img id=pic draggable=false><div id=pins></div><div id=crew></div><div id=here hidden></div></div><canvas id=spots></canvas><div id=cacheGuide hidden><svg viewBox="0 0 100 100" aria-label="最寄りスタッシュへの方角"><circle cx="50" cy="50" r="36" fill="none" stroke="#000" stroke-width="3.2"/><text x="50" y="10.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="900" fill="#000">N</text><path d="M50 21 L66 74 L50 63 L34 74 Z" fill="#000"/></svg><span></span></div><div id=miniTitle></div><div id=tools><button title="拡大">＋</button><button title="縮小">−</button><button title="現在地に戻る">◎</button><button title="全体表示">⛶</button></div></div>'
+css.textContent+='body{display:grid;place-items:center;background:black}#view{z-index:1;background:transparent}#pic,#spots,#pins{opacity:var(--mapOpacity,1)}#miniTitle{display:none!important}#view #tools{display:flex;gap:3px;right:auto;left:50%;bottom:6px;transform:translateX(-50%);opacity:0;pointer-events:none;transition:opacity .12s;background:#0c1519db;padding:3px;border:1px solid #52666c;border-radius:10px;z-index:20}#view.roundMini #tools{bottom:15%}#view:hover #tools,#tools:focus-visible{opacity:1;pointer-events:auto}#view #tools button{display:grid;place-items:center;padding:0;min-width:0;height:clamp(20px,9vmin,31px);width:clamp(20px,9vmin,31px);font:bold clamp(13px,6vmin,18px) Arial;line-height:1;color:white;background:#233337}#view #tools button:hover{background:#475f63}#view #tools button[aria-pressed=true]{color:#0a2520;background:#85f5d5}';d.head.append(css)
+d.body.innerHTML='<div id=view><div id=plane><img id=pic draggable=false><div id=pins></div><div id=crew></div><div id=here hidden></div></div><canvas id=spots></canvas><div id=cacheGuide hidden><svg viewBox="0 0 100 100" aria-label="最寄りスタッシュへの方角"><circle cx="50" cy="50" r="36" fill="none" stroke="#000" stroke-width="3.2"/><text x="50" y="10.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="900" fill="#000">N</text><path d="M50 21 L66 74 L50 63 L34 74 Z" fill="#000"/></svg><span></span></div><div id=miniTitle></div><div id=tools><button title="拡大">＋</button><button title="縮小">−</button><button title="自分を中心に追従" aria-label="自分を中心に追従">◎</button><button title="全体表示">⛶</button></div></div>'
 configure();let view=d.getElementById('view')
 function resize(f){let next=Math.max(1,Math.min(16,pipScale*f));offsetX*=next/pipScale;offsetY*=next/pipScale;pipScale=next;saveMap();if(next===1)offsetX=offsetY=0;renderMini()}
-let buttons=view.querySelectorAll('button')
+let buttons=view.querySelectorAll('#tools button')
 buttons[0].onclick=()=>resize(1.4);buttons[1].onclick=()=>resize(1/1.4)
-buttons[2].onclick=()=>{offsetX=offsetY=0;if(pipScale==1&&posNow)pipScale=3;saveMap();renderMini()}
-buttons[3].onclick=()=>resize(0)
+buttons[2].onclick=()=>{followMe=true;offsetX=offsetY=0;saveMap();renderMini()}
+buttons[3].onclick=()=>{followMe=false;resize(0)}
 view.onwheel=e=>{e.preventDefault();resize(e.deltaY<0?1.2:1/1.2)}
-view.onpointerdown=e=>{if(desktop&&!e.shiftKey){window.chrome.webview.postMessage('move');return}if(e.target.closest('button'))return;view.setPointerCapture(e.pointerId);let a=e.clientX-offsetX,b=e.clientY-offsetY;view.onpointermove=p=>{offsetX=p.clientX-a;offsetY=p.clientY-b;renderMini()}}
+view.onpointerdown=e=>{if(e.target.closest('#tools'))return;if(desktop&&!e.shiftKey){window.chrome.webview.postMessage('move');return}if(e.target.closest('button'))return;view.setPointerCapture(e.pointerId);let a=e.clientX-offsetX,b=e.clientY-offsetY;view.onpointermove=p=>{offsetX=p.clientX-a;offsetY=p.clientY-b;renderMini()}}
 view.onlostpointercapture=()=>view.onpointermove=null
 win.addEventListener('keydown',overlayKey);win.addEventListener('resize',refreshMini)
 win.addEventListener('pagehide',()=>{if(pip===win){pip=null;stopFeed();$('overlay').textContent='▣ オーバーレイ'}})
@@ -949,7 +949,7 @@ prefs.sel=prefs.sel.filter(i=>T[i]&&has(i,k));profiles[k]=prefs;try{if(!localSto
 function saveMap(){
 if(!currentProfile||currentProfile!==map||miniDoc)return
 let p=profiles[map]
-Object.assign(p,{guide:$('cacheOn').checked,sel:sel.slice(),enabled:enabled.slice(),boss:$('bossOn').checked,off:[...offBoss],floor:$('floor').value,exits:$('exits').value,transit:transitVisible,zoom,x,y,sort:$('sort').value,filter:$('filter').selectedIndex,trader:$('trader').value,mini:pipScale})
+Object.assign(p,{guide:$('cacheOn').checked,sel:sel.slice(),enabled:enabled.slice(),boss:$('bossOn').checked,off:[...offBoss],floor:$('floor').value,exits:$('exits').value,transit:transitVisible,zoom,x,y,sort:$('sort').value,filter:$('filter').selectedIndex,trader:$('trader').value,mini:pipScale,follow:followMe})
 try{localStorage.setItem(profileKey(map),JSON.stringify(p))}catch{}
 }
 function loadMap(k){
@@ -958,7 +958,7 @@ $('exits').value=p.exits;transitVisible=p.transit;$('transit').checked=transitVi
 $('bossOn').checked=p.boss;offBoss.clear();p.off.forEach(n=>offBoss.add(n))
 $('layers').querySelectorAll('label:not(:has(#bossOn)) input').forEach((el,i)=>el.checked=enabled[i])
 $('sort').value=p.sort;$('filter').selectedIndex=p.filter;$('trader').value=p.trader;$('query').value=''
-pipScale=p.mini;offsetX=offsetY=0
+pipScale=p.mini;followMe=!!p.follow;offsetX=offsetY=0
 $('mapSelect').value=k
 }
 function syncLayers(){
