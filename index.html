@@ -10,6 +10,10 @@
 <div id=gallery hidden><div class=row><b id=gtitle></b><button id=gclose>×</button></div><img id=gimg referrerpolicy=no-referrer alt="攻略画像"><div class=row><button id=prev>◀</button><span id=page></span><a id=source target=_blank>日本語Wiki ↗</a><button id=next>▶</button></div></div>
 <style>
 #teamOpen{color:#85e5cf;border-color:#437c73!important}#teamBox{background:#141f22;color:#ecf4f2;border:1px solid #496165;border-radius:16px;width:min(455px,95vw);padding:20px}#teamBox::backdrop{background:#03090bbb}#teamBox input:not([type=range]){width:100%;cursor:text;margin:6px 0 12px}#teamBox p{font-size:13px;color:#c0d1d0}#teamBox .row{justify-content:space-between}#teamBox button{font-weight:bold}#teamBox .primary{background:#86e2c8;color:#122323}#teamBox hr{border:0;border-top:1px solid #36454a;margin:18px 0}#teamBox h3{margin:0}#teamBox input[type=range]{flex:1;min-width:50px;accent-color:#83dfc9}#teamBox .row button{flex:1}#teamClose{flex:0!important}#teamState{color:#feb}#teamRibbon{display:flex;gap:10px;overflow:auto;padding:0 12px 6px;white-space:nowrap;align-items:center;font-size:12px}#teamRibbon:empty{display:none}#teamRibbon button{padding:3px 7px;font-size:12px}#crew{position:absolute;inset:0;pointer-events:none;z-index:5}.mate{position:absolute;transform:translate(-50%,-50%);width:15px;height:15px;border-radius:100%;border:2px solid white;background:var(--tone);box-shadow:0 1px 6px black}.mate span{position:absolute;top:18px;left:50%;transform:translateX(-50%);font:bold 12px sans-serif;background:#0a151bed;white-space:nowrap;border:1px solid var(--tone);padding:3px 6px;border-radius:5px;color:var(--tone)}.ray{position:absolute;left:50%;top:50%;width:30px;height:30px;transform:translate(-50%,-50%) rotate(var(--angle));pointer-events:none}.ray:before{content:"";position:absolute;top:-8px;left:8px;border-bottom:10px solid var(--tone,#50afff);border-left:7px solid transparent;border-right:7px solid transparent;filter:drop-shadow(0 0 2px #001522)}
+#here,.mate{border:2px solid #fff;box-shadow:0 0 0 3px #020810,0 0 0 5px #fff,0 0 12px 7px var(--tone),0 0 18px 7px #0009}
+#here{--tone:#00eaff}
+#view #here{background:var(--tone)}
+.ray:before{top:-15px;left:6px;border-left-width:9px;border-right-width:9px;border-bottom-width:14px;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #000) drop-shadow(0 0 3px #000)}
 #here:after{display:none}#here{background:#248ef7}#here .me{background:#074b94;color:white;position:absolute;white-space:nowrap;top:20px;left:50%;transform:translateX(-50%);padding:3px 6px;font:bold 12px sans-serif;border-radius:5px}
 </style>
 <dialog id=teamBox>
@@ -352,7 +356,7 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('#gallery,.phot
 
 
 let party=null,teamState='',fov=90
-const encoder=new TextEncoder(),decoder=new TextDecoder(),members=new Map(),tones=['#76ffd1','#ffad65','#ec9eff','#ff8398','#e4ef76','#c6bbff']
+const encoder=new TextEncoder(),decoder=new TextDecoder(),members=new Map(),tones=['#79ff00','#ff50d6','#ffea00','#ff761a','#ba80ff','#ff3551']
 const b64=b=>btoa(String.fromCharCode(...b)).replaceAll('+','-').replaceAll('/','_').replaceAll('=',''),bytes=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
 function facing(name){
 let rot=name.split('_').find(s=>s.split(/,\s*/).length==4)
@@ -377,7 +381,7 @@ function paintCrew(ctx){
 $('crew').replaceChildren();$('here').replaceChildren()
 if(posNow&&posNow.k==map){
 
-sector(ctx,posNow,'#58baff',$('here'))
+sector(ctx,posNow,'#00eaff',$('here'))
 }
 for(let m of members.values()){
 let p=m.pos;if(!p||p.k!=map)continue
@@ -610,7 +614,7 @@ if(desktop)window.chrome.webview.postMessage('style '+Number(round)+' '+opacity+
 if(!pip||pip.closed)return
 let view=pip.document.getElementById('view')
 if(!view)return
-view.style.opacity=desktop?'1':String(opacity/100)
+view.style.setProperty('--mapOpacity',desktop?'1':String(opacity/100))
 view.style.clipPath=round?'circle(49.9% at center)':'none'
 view.style.width=view.style.height=round?'100vmin':'100%'
 refreshMini()
@@ -661,7 +665,7 @@ d.title='RAID ATLAS'
 for(let style of document.querySelectorAll('style'))d.head.append(style.cloneNode(true))
 let css=d.createElement('style')
 css.textContent='body{height:100dvh;overflow:hidden}#view{height:100%;width:100%}#miniTitle{position:absolute;top:5px;left:6px;padding:3px 7px;background:#081416cc;border-radius:5px;font-size:11px;color:#ffe3ad;pointer-events:none;z-index:8}#tools{right:6px;bottom:6px;gap:3px;opacity:.7}#tools:hover{opacity:1}#tools button{padding:3px 7px;font-size:15px}.pin{min-width:23px;height:23px;font-size:10px;padding:0 3px;pointer-events:none}'
-css.textContent+='body{display:grid;place-items:center;background:black}#view{z-index:1}#tools,#miniTitle{display:none!important}';d.head.append(css)
+css.textContent+='body{display:grid;place-items:center;background:black}#view{z-index:1;background:transparent}#pic,#spots,#pins{opacity:var(--mapOpacity,1)}#tools,#miniTitle{display:none!important}';d.head.append(css)
 d.body.innerHTML='<div id=view><div id=plane><img id=pic draggable=false><div id=pins></div><div id=crew></div><div id=here hidden></div></div><canvas id=spots></canvas><div id=miniTitle></div><div id=tools><button title="拡大">＋</button><button title="縮小">−</button><button title="現在地に戻る">◎</button><button title="全体表示">⛶</button></div></div>'
 configure();let view=d.getElementById('view')
 function resize(f){let next=Math.max(1,Math.min(16,pipScale*f));offsetX*=next/pipScale;offsetY*=next/pipScale;pipScale=next;if(next===1)offsetX=offsetY=0;renderMini()}
