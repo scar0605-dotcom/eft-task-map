@@ -847,12 +847,12 @@ if(!$('bossOn').checked)return
 ctx.save();ctx.font='bold 19px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='#160d19'
 bosses[map].forEach(([n,pts],i)=>{
 if(offBoss.has(n))return
-ctx.fillStyle=(n.startsWith('UNTAR')?'#55caff':bossColors[i%bossColors.length])
+const isUN=n.startsWith('UNTAR');ctx.font=isUN?'bold 19px Arial':'bold 13px Arial';ctx.lineWidth=isUN?3:2;ctx.fillStyle=(isUN?'#55caff':bossColors[i%bossColors.length])
 for(let [X,Z] of pts){
 let [u,v]=xy(X,Z),a=V.clientWidth/2+x+w*(u-.5),b=V.clientHeight/2+y+h*(v-.5)
 let shared=bosses[map].filter(([t,ps])=>!offBoss.has(t)&&ps.some(p=>p[0]==X&&p[1]==Z))
 a+=(shared.findIndex(q=>q[0]==n)-(shared.length-1)/2)*14
-mapObstacles.push([a,b,12]);let glyph=n.startsWith('UNTAR')?'✚':'★';ctx.strokeText(glyph,a,b);ctx.fillText(glyph,a,b)
+mapObstacles.push([a,b,isUN?12:9]);let glyph=isUN?'✚':'★';ctx.strokeText(glyph,a,b);ctx.fillText(glyph,a,b)
 }
 })
 ctx.restore()
