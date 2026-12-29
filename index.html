@@ -126,13 +126,13 @@ body:not(.app) #view #pins .taskPoint{pointer-events:none}
 <input type=search id=query placeholder="タスク名・目的・地名を検索">
 <div class=row><select id=trader style="flex:1;min-width:0"><option value="">全トレーダー</option></select><select id=filter><option>このMAP</option><option>全MAP</option><option>選択中</option><option>ストーリー</option></select></div>
 <label style="font-size:12px;color:#acbfbe">並び順<select id=sort style="flex:1;padding:6px"><option value="">標準</option><option value="low">トレーダーLL 低い順</option><option value="high">トレーダーLL 高い順</option><option value="kana">五十音順（タスク名）</option><option value="abc">英字順（A → Z）</option></select></label><div id=list></div></aside><section><nav id=tabs></nav><div id=bar><select id=mapSelect aria-label="MAP選択"></select><select id=floor style="position:absolute;left:8px;top:8px;font-size:12px"></select><div id=layerGroup><button id=layerButton aria-label="表示設定：脱出地点（トランジット含む）、最寄りスタッシュ、隠しスタッシュ、AI SCAV、BOSS、PMC、プレイヤーSCAV">表示設定 ▾</button><div id=layerPanel hidden><div id=guides><label style="justify-content:space-between;color:#ffdda4">脱出地点<select id=exits aria-label="脱出地点" title="水色：PMC ／ 黄緑：SCAV ／ 白：共用。矢印は地図範囲外。利用条件はゲーム内で確認" style="font-size:12px;padding:6px;color:#ffdb8b;max-width:72%"><option value=pmc>PMC＋共用</option><option value=scav>SCAV＋共用</option><option value=normal>PMC＋SCAV＋共用</option><option value=transit>◆ トランジットのみ</option><option value=pmcT>PMC＋共用＋トランジット</option><option value=scavT>SCAV＋共用＋トランジット</option><option value=all>すべて（トランジット含む）</option><option value=off>非表示</option></select></label><div style="padding:8px 2px;color:#ffda63;font-size:12px">付近の隠しスタッシュの方位（100m以内）</div><label><input type=checkbox id=cacheOn checked>メイン地図</label><small id=cacheNote></small></div><section id="lootPanel" style="border-block:1px solid #425458;padding:10px 0;margin:6px 0">
-<b style="color:#ffad63;font-size:13px">アイテムのスポーン候補</b>
+<b style="color:#ffad63;font-size:13px">アイテムのスポーン候補｜全MAP検索</b><small style="display:block;white-space:normal;margin-top:5px">MAP名の数字は候補数です。押すとその地図に移動します。選択は全MAP共通です。</small>
 <input type="search" id="lootFind" placeholder="日本語・英語・略称で検索（LEDXなど）" aria-label="アイテム検索" style="display:block;width:100%;box-sizing:border-box;margin:7px 0;padding:8px;font-size:12px">
-<div id="lootPicked"></div><div id="lootResults" style="max-height:150px;overflow:auto"></div>
+<div id="lootPicked"></div><div id="lootResults" style="max-height:220px;overflow:auto"></div>
 <small id="lootHint" style="display:block;white-space:normal;line-height:1.55;color:#b6c8ca"></small>
 <small style="display:block;white-space:normal;line-height:1.5">地面・棚などの直湧き候補。コンテナ内は対象外。階層・時間帯・レベル帯をまとめて表示。出典 tarkov.dev</small>
 </section>
-<div id=layers><label style="color:#ff85aa;--c:#ff5681"><input type=checkbox id=bossOn>★ BOSS・UNTAR</label><input type=file id=file hidden accept="image/*"></div><div id=bossBar style="display:flex;gap:14px;overflow:auto;white-space:nowrap;font-size:12px;margin:0 12px"></div><small>UNTAR（国連兵）はシーズンの出現候補です。設定はMAP別に保存されます。</small></div></div></div>
+<div id=layers><label style="color:#ff85aa;--c:#ff5681"><input type=checkbox id=bossOn>★ BOSS・UNTAR</label><input type=file id=file hidden accept="image/*"></div><div id=bossBar style="display:flex;gap:14px;overflow:auto;white-space:nowrap;font-size:12px;margin:0 12px"></div><small>UNTAR（国連兵）はシーズンの出現候補です。アイテム以外の表示設定はMAP別に保存されます。</small></div></div></div>
 <div id=teamRibbon></div>
 <div id=view><div id=plane><img id=pic draggable=false><div id=pins></div><div id=crew></div><div id=here hidden></div></div><canvas id=spots></canvas><div id=cacheGuide hidden><svg viewBox="0 0 100 100" aria-label="最寄りスタッシュへの方角"><circle cx="50" cy="50" r="36" fill="none" stroke="#fff" stroke-width="3.2"/><text x="50" y="10.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="900" fill="#fff">前</text><path d="M50 21 L66 74 L50 63 L34 74 Z" fill="#fff"/></svg><span></span></div><div id=tools><button id=plus>＋</button><button id=minus>−</button><button id=fit title="全体表示">⛶</button></div><div hidden id=tip></div></div><div id=statusbar><div id=legend></div><span id=miniStatus></span><button id=aboutBtn>凡例・出典</button></div>
 </section></main>
@@ -781,6 +781,24 @@ const lootNames={"6a3181f178450ec91c0ea1aa":["プロジェクトのドキュメ�
 let lootSelected=[],lootPoints=[]
 const lootKeys=Object.keys(lootNames),lootColors=['#ff972e','#ff80dc','#a6ff45','#91edff','#e6bdff']
 const lootNorm=s=>s.normalize('NFKC').toLowerCase().replace(/[\s._-]/g,'')
+
+const lootIndex=lootKeys.map(()=>({}))
+for(let k of keys){
+let m=M[k]
+for(let [X,Z,idx] of lootRows[k]||[]){
+let u=(X-m.x)/(m.X-m.x),v=(Z-m.z)/(m.Z-m.z)
+if(u<0||v<0||u>1||v>1)continue
+for(let i of idx)lootIndex[i][k]=(lootIndex[i][k]||0)+1
+}}
+let lootReady=false
+function restoreLoot(){
+if(lootReady)return
+lootReady=true
+let saved
+try{saved=JSON.parse(localStorage.getItem('atlasLootGlobal'))}catch{}
+lootSelected=[...new Set(Array.isArray(saved)?saved:[map,...keys].flatMap(k=>profiles[k]?.loot||[]))].filter(id=>lootNames[id]).slice(0,5)
+}
+function saveLoot(){try{localStorage.setItem('atlasLootGlobal',JSON.stringify(lootSelected))}catch{}}
 function refreshLoot(){
 const rows=lootRows[map]||[],count={},list=$('lootResults'),picked=$('lootPicked'),q=lootNorm($('lootFind').value)
 list.replaceChildren();picked.replaceChildren()
@@ -796,11 +814,25 @@ if(marks.length)lootPoints.push([u,v,marks])
 function add(id,i,on){
 let n=lootNames[id],b=document.createElement('button'),num=count[lootKeys.indexOf(id)]||0
 b.type='button';b.style.cssText='display:block;text-align:left;white-space:normal;width:100%;font-size:12px;line-height:1.45;margin:3px 0;padding:6px 8px;color:'+(on?lootColors[i]:'#e2edf0')
-b.textContent=(on?'× '+('ABCDE'[i])+'　':'+ ')+n[0]+(n[2]&&!n[0].includes(n[2])?' ('+n[2]+')':'')+'  ·  '+num+'地点'
-if(!num&&q)b.textContent+=' ／ 候補あり '+keys.filter(k=>lootRows[k]?.some(r=>r[2].includes(lootKeys.indexOf(id)))).map(k=>names(k)).join('・');b.title=n[1];b.disabled=!on&&(!num||lootSelected.length>=5)
+b.textContent=(on?'× '+('ABCDE'[i])+'　':'+ ')+n[0]+(n[2]&&!n[0].includes(n[2])?' ('+n[2]+')':'')+'  ·  このMAP '+num+'地点'
+b.title=n[1];b.disabled=!on&&lootSelected.length>=5
 if(b.disabled)b.style.opacity='.55'
-b.onclick=()=>{if(on)lootSelected.splice(i,1);else{lootSelected.push(id);$('lootFind').value=''}refreshLoot();paint();saveMap();syncLayers()}
-;(on?picked:list).append(b)
+b.onclick=()=>{if(on)lootSelected.splice(i,1);else{lootSelected.push(id);$('lootFind').value=''}saveLoot();refreshLoot();paint();saveMap();syncLayers()}
+
+let host=on?picked:list
+host.append(b)
+if(on||q){
+let strip=document.createElement('div');strip.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 9px'
+for(let [k,num] of Object.entries(lootIndex[lootKeys.indexOf(id)]).sort((a,b)=>b[1]-a[1])){
+let jump=document.createElement('button')
+jump.textContent=names(k)+' '+num
+jump.style.cssText='padding:3px 6px;font-size:11px;border-radius:5px;white-space:normal;'+(k===map?'color:#85ffe1;border-color:#60b9a6':'')
+jump.disabled=b.disabled
+jump.onclick=()=>{if(!on){lootSelected.push(id);saveLoot()}$('lootFind').value='';if(k!==map)changeMap(k);else{refreshLoot();paint();$('layerPanel').hidden=true}syncLayers();saveMap()}
+strip.append(jump)
+}
+host.append(strip)
+}
 }
 lootSelected.forEach((id,i)=>add(id,i,true))
 let matches=lootKeys.filter((id,i)=>!lootSelected.includes(id)&&(q?lootNames[id].some(n=>lootNorm(n).includes(q)):count[i]))
@@ -811,11 +843,11 @@ $('lootHint').textContent=q&&!matches.length?'該当する未選択の候補は�
 $('lootFind').oninput=refreshLoot
 $('lootFind').onfocus=refreshLoot
 function paintLoot(ctx){
-ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 11px Arial'
+ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 9px Arial'
 for(let [u,v,marks] of lootPoints){
 let a=V.clientWidth/2+x+w*(u-.5),b=V.clientHeight/2+y+h*(v-.5)
 if(a<0||b<0||a>V.clientWidth||b>V.clientHeight)continue
-let width=marks.length*11+5
+let width=marks.length*8+4
 let originX=a,originY=b
 for(let [dx,dy] of [[0,0],[0,-22],[0,22],[width/2+13,0],[-width/2-13,0],[18,-20],[-18,20],[18,20],[-18,-20]]){
 let px=originX+dx,py=originY+dy
@@ -825,8 +857,8 @@ a=px;b=py;break
 }
 if(a!==originX||b!==originY){ctx.strokeStyle=lootColors[marks[0]];ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(originX,originY);ctx.lineTo(a,b);ctx.stroke()}
 mapObstacles.push([a,b,width/2+2])
-ctx.fillStyle='#071017';ctx.strokeStyle=lootColors[marks[0]];ctx.lineWidth=1.6;ctx.beginPath();ctx.roundRect(a-width/2,b-8,width,16,5);ctx.fill();ctx.stroke()
-marks.forEach((i,j)=>{ctx.fillStyle=lootColors[i];ctx.fillText('ABCDE'[i],a+11*(j-(marks.length-1)/2),b+.7)})
+ctx.fillStyle='#071017';ctx.strokeStyle=lootColors[marks[0]];ctx.lineWidth=1.2;ctx.beginPath();ctx.roundRect(a-width/2,b-6,width,12,3);ctx.fill();ctx.stroke()
+marks.forEach((i,j)=>{ctx.fillStyle=lootColors[i];ctx.fillText('ABCDE'[i],a+8*(j-(marks.length-1)/2),b+.7)})
 }
 ctx.restore()
 }
@@ -1073,7 +1105,7 @@ Object.assign(p,{loot:[...lootSelected],miniGuide:$('cacheMini').checked,guide:$
 try{localStorage.setItem(profileKey(map),JSON.stringify(p))}catch{}
 }
 function loadMap(k){
-let p=profiles[k];currentProfile=k;lootSelected=(p.loot||[]).filter(id=>lootNames[id]).slice(0,5);$('lootFind').value='';refreshLoot();$('cacheOn').disabled=!POI[k][0].length;$('cacheOn').checked=p.guide;$('cacheMini').checked=p.miniGuide??p.guide;$('cacheMini').disabled=!POI[k][0].length;$('cacheNote').textContent=POI[k][0].length?'撮影時の正面を上として、100m以内で最も近い候補の方角と直線距離を表示します。':'このMAPにはスタッシュの座標データがありません。';sel=p.sel.slice();enabled=p.enabled.slice()
+let p=profiles[k];currentProfile=k;restoreLoot();$('lootFind').value='';refreshLoot();$('cacheOn').disabled=!POI[k][0].length;$('cacheOn').checked=p.guide;$('cacheMini').checked=p.miniGuide??p.guide;$('cacheMini').disabled=!POI[k][0].length;$('cacheNote').textContent=POI[k][0].length?'撮影時の正面を上として、100m以内で最も近い候補の方角と直線距離を表示します。':'このMAPにはスタッシュの座標データがありません。';sel=p.sel.slice();enabled=p.enabled.slice()
 $('exits').value=exitChoice(p.exits,p.transit)
 $('bossOn').checked=p.boss;offBoss.clear();p.off.forEach(n=>offBoss.add(n))
 $('layers').querySelectorAll('label:not(:has(#bossOn)) input').forEach((el,i)=>el.checked=enabled[i])
