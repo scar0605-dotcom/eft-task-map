@@ -122,10 +122,10 @@ body:not(.app) #view #pins .taskPoint{pointer-events:none}
 </dialog>
 <a class=wikiTop href="https://wikiwiki.jp/eft/" target="_blank">日本語Wiki ↗</a></header>
 <dialog id=locBox><div class=row><b>現在地とスクリーンショット</b><button style="margin-left:auto" onclick="this.closest('dialog').close()">閉じる</button></div><div id=shotStatus>MAPを選んでゲーム標準のスクショをドロップ。撮影時の位置を表示します。湧き・スタッシュは出現候補です。</div><div class=row><button id=shot>◎ 現在地を読込</button><button id=folder>フォルダ監視</button><button id=changeFolder hidden>変更</button><button id=forgetFolder hidden>設定削除</button><button id=resetPos hidden>位置を消す</button></div><p><small>ゲーム標準のスクリーンショットは地図に直接ドロップできます。位置は撮影時点のものです。</small></p><div style="border-top:1px solid #536058;padding:12px 0"><button id="cleanOpen">スクリーンショットの自動削除</button><div id="cleanPanel" hidden><p>Windows用の設定ファイルを作成します。現在のPCの設定はブラウザーから取得できません。</p><div class="row"><select id="cleanMode" aria-label="自動削除"><option value="on">有効にする</option><option value="off">停止する</option></select><span id="cleanTiming"><input type="number" id="cleanDays" min="1" max="365" value="1" style="width:70px" aria-label="実行間隔"> 日ごと　<input id="cleanTime" type="time" value="09:00" aria-label="実行時刻"></span></div><p>ドキュメント内の Escape from Tarkov / Screenshots 直下にある日時付きPNGを、当日分も含めてごみ箱へ移します。監視フォルダーとは独立しています。OneDriveの同期先にも反映されます。</p><button id="cleanGet">設定ファイルをダウンロード</button><p><small>保存した .ps1 を右クリック →「PowerShell で実行」→ 内容を確認して「はい」。ダウンロードだけでは適用されません。設定後はブラウザーを閉じても動作します。</small></p></div></div></dialog>
-<dialog id=aboutBox><div class=row><b>地図の見方</b><button style="margin-left:auto" onclick="this.closest('dialog').close()">閉じる</button></div><p style="color:#e9bcff">◆ トランジット ／ 別MAPへの移動先</p><p>脱出地点　<span style="color:#78e0ff">● PMC</span>　<span style="color:#c0f788">● SCAV</span>　<span style="color:#fff">● 共用</span></p><p>ドラッグで移動、ホイールで拡大。タスクと表示設定はMAP別に自動保存します。</p><footer>攻略メモ・参照先 <a href="https://wikiwiki.jp/eft/" target="_blank">日本語Wiki</a>　目標・座標 <a href="https://tarkov.dev/api" target="_blank">Tarkov.dev</a>　地図 <a href="https://github.com/the-hideout/tarkov-dev-svg-maps" target="_blank">Shebuka</a> / <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>　物語の参考位置 <a target="_blank" href="https://github.com/szepiz/tarkov-quest-data/blob/main/api/firstparty/story-marks.json">szepiz / CC0</a>　対応MAPのみ。階層・達成条件はWikiで確認。</footer></dialog><main><aside><div class=row><b id=count></b><button id=storyTab style="padding:6px;color:#f1c57c;font-size:12px">ストーリー</button><button id=clear style="margin-left:auto" title="このMAPの選択を解除">解除</button></div>
+<dialog id=aboutBox><div class=row><b>地図の見方</b><button style="margin-left:auto" onclick="this.closest('dialog').close()">閉じる</button></div><p style="color:#e9bcff">◆ トランジット ／ 別MAPへの移動先</p><p>脱出地点　<span style="color:#78e0ff">● PMC</span>　<span style="color:#c0f788">● SCAV</span>　<span style="color:#fff">● 共用</span></p><p>ドラッグで移動、ホイールで拡大。タスクと表示設定はMAP別に自動保存します。</p><footer>攻略メモ・参照先 <a href="https://wikiwiki.jp/eft/" target="_blank">日本語Wiki</a>　目標・座標 <a href="https://tarkov.dev/api" target="_blank">Tarkov.dev</a>　地図 <a href="https://github.com/the-hideout/tarkov-dev-svg-maps" target="_blank">Shebuka</a> / <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>　物語の参考位置 <a target="_blank" href="https://github.com/szepiz/tarkov-quest-data/blob/main/api/firstparty/story-marks.json">szepiz / CC0</a>　対応MAPのみ。階層・達成条件はWikiで確認。</footer></dialog><main><aside id="taskSide"><div class=row><b id=count></b><button id=storyTab style="padding:6px;color:#f1c57c;font-size:12px">ストーリー</button><button id=clear style="margin-left:auto" title="このMAPの選択を解除">解除</button></div>
 <input type=search id=query placeholder="タスク名・目的・地名を検索">
 <div class=row><select id=trader style="flex:1;min-width:0"><option value="">全トレーダー</option></select><select id=filter><option>このMAP</option><option>全MAP</option><option>選択中</option><option>ストーリー</option></select></div>
-<label style="font-size:12px;color:#acbfbe">並び順<select id=sort style="flex:1;padding:6px"><option value="">標準</option><option value="low">トレーダーLL 低い順</option><option value="high">トレーダーLL 高い順</option><option value="kana">五十音順（タスク名）</option><option value="abc">英字順（A → Z）</option></select></label><div id=list></div></aside><section><nav id=tabs></nav><div id=bar><select id=mapSelect aria-label="MAP選択"></select><select id=floor style="position:absolute;left:8px;top:8px;font-size:12px"></select><div id=layerGroup><button id=layerButton aria-label="表示設定：脱出地点（トランジット含む）、最寄りスタッシュ、隠しスタッシュ、AI SCAV、BOSS、PMC、プレイヤーSCAV">表示設定 ▾</button><div id=layerPanel hidden><div id=guides><label style="justify-content:space-between;color:#ffdda4">脱出地点<select id=exits aria-label="脱出地点" title="水色：PMC ／ 黄緑：SCAV ／ 白：共用。矢印は地図範囲外。利用条件はゲーム内で確認" style="font-size:12px;padding:6px;color:#ffdb8b;max-width:72%"><option value=pmc>PMC＋共用</option><option value=scav>SCAV＋共用</option><option value=normal>PMC＋SCAV＋共用</option><option value=transit>◆ トランジットのみ</option><option value=pmcT>PMC＋共用＋トランジット</option><option value=scavT>SCAV＋共用＋トランジット</option><option value=all>すべて（トランジット含む）</option><option value=off>非表示</option></select></label><div style="padding:8px 2px;color:#ffda63;font-size:12px">付近の隠しスタッシュの方位（100m以内）</div><label><input type=checkbox id=cacheOn checked>メイン地図</label><small id=cacheNote></small></div><section id="lootPanel" style="border-block:1px solid #425458;padding:10px 0;margin:6px 0">
+<label style="font-size:12px;color:#acbfbe">並び順<select id=sort style="flex:1;padding:6px"><option value="">標準</option><option value="low">トレーダーLL 低い順</option><option value="high">トレーダーLL 高い順</option><option value="kana">五十音順（タスク名）</option><option value="abc">英字順（A → Z）</option></select></label><div id=list></div></aside><section><nav id=tabs></nav><div id=bar><button id="taskFold" aria-controls="taskSide">タスク</button><button id="settingsFold" aria-controls="layerGroup">表示設定</button><select id=mapSelect aria-label="MAP選択"></select><select id=floor style="position:absolute;left:8px;top:8px;font-size:12px"></select><div id=layerGroup><button id=layerButton aria-label="表示設定：脱出地点（トランジット含む）、最寄りスタッシュ、隠しスタッシュ、AI SCAV、BOSS、PMC、プレイヤーSCAV">表示設定 ▾</button><div id=layerPanel hidden><div id=guides><label style="justify-content:space-between;color:#ffdda4">脱出地点<select id=exits aria-label="脱出地点" title="水色：PMC ／ 黄緑：SCAV ／ 白：共用。矢印は地図範囲外。利用条件はゲーム内で確認" style="font-size:12px;padding:6px;color:#ffdb8b;max-width:72%"><option value=pmc>PMC＋共用</option><option value=scav>SCAV＋共用</option><option value=normal>PMC＋SCAV＋共用</option><option value=transit>◆ トランジットのみ</option><option value=pmcT>PMC＋共用＋トランジット</option><option value=scavT>SCAV＋共用＋トランジット</option><option value=all>すべて（トランジット含む）</option><option value=off>非表示</option></select></label><div style="padding:8px 2px;color:#ffda63;font-size:12px">付近の隠しスタッシュの方位（100m以内）</div><label><input type=checkbox id=cacheOn checked>メイン地図</label><small id=cacheNote></small></div><section id="lootPanel" style="border-block:1px solid #425458;padding:10px 0;margin:6px 0">
 <b style="color:#ffad63;font-size:13px">アイテム・建物・オブジェクト</b><small style="display:block;white-space:normal;margin-top:5px">MAP名の数字は候補数です。＋で追加、×で解除。選択とMAP表示名は全MAP共通です。表示名を空欄にすると自動の記号に戻ります。</small>
 <div style="display:flex;align-items:center;gap:4px"><input type="text" id="lootFind" placeholder="LEDX、寮、ツリー、金庫など" aria-label="アイテム・建物・オブジェクト検索" style="display:block;min-width:0;flex:1;box-sizing:border-box;margin:7px 0;padding:8px;font-size:12px"><button type="button" id="clearLootFind" title="検索語をクリア" aria-label="アイテム・建物・オブジェクト検索をクリア" style="padding:5px 10px;font-size:17px">×</button></div>
 <div id="lootPicked" style="max-height:30vh;overflow:auto"></div><div id="lootResults" style="max-height:220px;overflow:auto"></div>
@@ -138,12 +138,23 @@ body:not(.app) #view #pins .taskPoint{pointer-events:none}
 </section></main>
 <style>
 #lootPanel{height:auto}
+.app main.tasksOff>aside{display:none}
+.app main.tasksOff{grid-template-columns:minmax(0,1fr)}
+.app main.tasksOff>section{height:100%}
+.app #bar :is(#taskFold,#settingsFold){font-size:12px;padding:5px 9px;white-space:nowrap}
+.app #bar [aria-expanded=true]{color:#8be6d0}
+@media(max-width:899px){#settingsFold{display:none}}
 @media(min-width:900px){
 .app main{display:grid;grid-template-columns:clamp(240px,23vw,340px) minmax(0,1fr) clamp(254px,22vw,330px);grid-template-rows:minmax(0,1fr)}
 .app main>#layerGroup{display:flex;flex-direction:column;margin:0;min-width:0;min-height:0;background:#141d20;border-left:1px solid #314247}
 .app main>#layerGroup #layerButton{background:transparent;text-align:left;border:0;border-bottom:1px solid #314247;border-radius:0;color:#e0ece9;padding:13px 15px;font-size:14px;cursor:default;opacity:1}
 .app main>#layerGroup #layerPanel{position:static;flex:1;min-height:0;max-height:none;width:auto;overflow:auto;overscroll-behavior:contain;border:0;box-shadow:none;border-radius:0;padding:12px;background:transparent;scrollbar-width:thin}
-.app #bar{padding:0;border:0}
+.app #bar{padding:4px 8px;border:0}
+.app main.tasksOff{grid-template-columns:minmax(0,1fr) clamp(254px,22vw,330px)}
+.app main.settingsOff{grid-template-columns:clamp(240px,23vw,340px) minmax(0,1fr)}
+.app main.settingsOff.tasksOff{grid-template-columns:minmax(0,1fr)}
+.app main.settingsOff>#layerGroup{display:none}
+.app main>#layerGroup #layerButton{cursor:pointer}
 .app #layerPanel small{white-space:normal;overflow-wrap:anywhere}
 }
 </style>
@@ -215,11 +226,27 @@ function toggle(i){
 if(!has(i,map)){let k=T[i].p[0]?.k;if(!k)return;if(!profiles[k].sel.includes(i))profiles[k].sel.push(i);return changeMap(k)}
 sel=sel.includes(i)?sel.filter(j=>i!=j):[...sel,i];render()}
 const dockWide=matchMedia('(min-width:900px)')
+let tasksOff=false,settingsOff=false
+try{tasksOff=localStorage.atlasTasksOff==='1';settingsOff=localStorage.atlasSettingsOff==='1'}catch{}
+function updateFolds(){
+let main=document.querySelector('main')
+main.classList.toggle('tasksOff',tasksOff)
+main.classList.toggle('settingsOff',settingsOff&&dockWide.matches)
+for(let [id,label,closed] of [['taskFold','タスク',tasksOff],['settingsFold','表示設定',settingsOff]]){
+let b=$(id)
+b.textContent=(closed?'＋ ':'− ')+label
+b.setAttribute('aria-expanded',String(!closed))
+b.title=label+'を'+(closed?'開く':'折りたたむ')
+}
+try{localStorage.atlasTasksOff=Number(tasksOff);localStorage.atlasSettingsOff=Number(settingsOff)}catch{}
+}
+$('taskFold').onclick=()=>{tasksOff=!tasksOff;updateFolds()}
+$('settingsFold').onclick=()=>{settingsOff=!settingsOff;updateFolds()}
 function syncDock(){
 let wide=dockWide.matches
 document.querySelector(wide?'main':'#bar').append($('layerGroup'))
 $('layerPanel').hidden=!wide
-$('layerButton').disabled=wide
+updateFolds()
 syncLayers()
 }
 dockWide.addEventListener('change',syncDock)
@@ -1201,12 +1228,12 @@ $('mapSelect').value=k
 }
 function syncLayers(){
 let n=lootSelected.length+Number($('exits').value!=='off')+Number(!!POI[map][0].length&&($("cacheOn").checked||$("cacheMini").checked||$("cacheWindow").checked))+enabled.filter((a,i)=>a&&POI[map][i].length).length+Number($('bossOn').checked)
-$('layerButton').textContent='表示設定'+(n?'  '+n:'')+(dockWide.matches?'':' ▾')
+$('layerButton').textContent='表示設定'+(n?'  '+n:'')+(dockWide.matches?'  −':' ▾')
 $('layerButton').classList.toggle('lit',!!n)
 }
 for(let k of keys)$('mapSelect').add(new Option(names(k),k))
 $('mapSelect').onchange=e=>changeMap(e.target.value)
-syncDock();$('layerButton').onclick=()=>{$('layerPanel').hidden=!$('layerPanel').hidden}
+syncDock();$('layerButton').onclick=()=>{if(dockWide.matches)return $('settingsFold').click();$('layerPanel').hidden=!$('layerPanel').hidden}
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#layerGroup'))$('layerPanel').hidden=!dockWide.matches})
 document.addEventListener('keydown',e=>{if(e.key=='Escape')$('layerPanel').hidden=!dockWide.matches})
 window.addEventListener('pagehide',saveMap)
