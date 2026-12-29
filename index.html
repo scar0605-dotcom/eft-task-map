@@ -130,17 +130,27 @@ body:not(.app) #view #pins .taskPoint{pointer-events:none}
 <div id=teamRibbon></div>
 <div id=view><div id=plane><img id=pic draggable=false><div id=pins></div><div id=crew></div><div id=here hidden></div></div><canvas id=spots></canvas><div id=cacheGuide hidden><svg viewBox="0 0 100 100" aria-label="最寄りスタッシュへの方角"><circle cx="50" cy="50" r="36" fill="none" stroke="#fff" stroke-width="3.2"/><text x="50" y="10.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="900" fill="#fff">前</text><path d="M50 21 L66 74 L50 63 L34 74 Z" fill="#fff"/></svg><span></span></div><div id=tools><button id=plus>＋</button><button id=minus>−</button><button id=fit title="全体表示">⛶</button></div><div hidden id=tip></div></div><div id=statusbar><div id=legend></div><span id=miniStatus></span><button id=aboutBtn>凡例・出典</button></div>
 </section><div id="lootPanel">
-<div class="row"><b style="color:#ffad63;font-size:13px">アイテム・建物・オブジェクト</b><button id="lootClose" style="margin-left:auto;padding:3px 8px" aria-label="アイテム検索を折りたたむ">−</button></div><small style="display:block;white-space:normal;margin-top:5px">MAP名の数字は候補数です。＋で追加、×で解除。選択とMAP表示名は全MAP共通です。表示名を空欄にすると自動の記号に戻ります。</small>
+<div class="row"><b style="color:#ffad63;font-size:13px">アイテム・建物・オブジェクト</b><button id="lootClose" style="margin-left:auto;padding:3px 8px" aria-label="アイテム検索を折りたたむ">−</button></div>
 <div style="display:flex;align-items:center;gap:4px"><input type="text" id="lootFind" placeholder="LEDX、寮、ツリー、金庫など" aria-label="アイテム・建物・オブジェクト検索" style="display:block;min-width:0;flex:1;box-sizing:border-box;margin:7px 0;padding:8px;font-size:12px"><button type="button" id="clearLootFind" title="検索語をクリア" aria-label="アイテム・建物・オブジェクト検索をクリア" style="padding:5px 10px;font-size:17px">×</button></div>
-<div id="lootPicked" style="max-height:30vh;overflow:auto"></div><div id="lootResults" style="max-height:220px;overflow:auto"></div>
-<small style="display:block;white-space:normal">円は推定範囲です。ツリーは<a target="_blank" rel="noopener" href="https://primagames.com/tips/all-christmas-tree-locations-in-escape-from-tarkov-winter-2025-event">2025年冬イベント</a>の参考範囲です。現在の出現は未確認です。</small><small id="lootHint" style="display:block;white-space:normal;line-height:1.55;color:#b6c8ca"></small>
-<small style="display:block;white-space:normal;line-height:1.5">地面・棚などの直湧き候補。コンテナ内は対象外。階層・時間帯・レベル帯をまとめて表示。出典 tarkov.dev</small>
-</div></main>
+
+<small id="lootHint" style="display:block;white-space:normal;line-height:1.55;color:#b6c8ca"></small>
+
+<details><summary>使い方・出典</summary><small style="display:block;white-space:normal;margin-top:5px">MAP名の数字は候補数です。＋で追加、×で解除。選択とMAP表示名は全MAP共通です。表示名を空欄にすると自動の記号に戻ります。</small><small style="display:block;white-space:normal">円は推定範囲です。ツリーは<a target="_blank" rel="noopener" href="https://primagames.com/tips/all-christmas-tree-locations-in-escape-from-tarkov-winter-2025-event">2025年冬イベント</a>の参考範囲です。現在の出現は未確認です。</small><small style="display:block;white-space:normal;line-height:1.5">地面・棚などの直湧き候補。コンテナ内は対象外。階層・時間帯・レベル帯をまとめて表示。出典 tarkov.dev</small></details><div id="lootLists"><div id="lootPicked"></div><div id="lootResults"></div></div></div></main>
 <style>
 .app main>#lootPanel{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;background:#141d20;border-left:1px solid #314247;padding:12px;scrollbar-width:thin}
 .app main>#lootPanel small{display:block;white-space:normal;overflow-wrap:anywhere;padding:5px 0}
 .app main.lootOff>#lootPanel{display:none}
-.app main #lootResults{max-height:37vh!important}
+
+.app main>#lootPanel{display:flex;flex-direction:column;padding-bottom:4px}
+#lootPanel>*{flex:none}
+#lootPanel details{font-size:12px;color:#afc5c6;max-height:28%;overflow:auto}
+#lootPanel summary{cursor:pointer;padding:3px 0}
+#lootPanel #lootLists{flex:1;display:flex;flex-direction:column;min-height:100px;gap:6px}
+#lootLists>div{flex:1 1 auto;min-height:25%;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+#lootLists>div:empty{display:none}
+#lootLists #lootPicked:not(:empty)+#lootResults:not(:empty){border-top:1px solid #425458;padding-top:4px}
+#lootLists button{font-size:13px!important}
+
 @media(max-width:899px){.app main>#lootPanel{position:fixed;top:60px;right:6px;bottom:8px;width:min(340px,94vw);z-index:80;border:1px solid #426268;border-radius:10px;box-shadow:0 8px 24px #0008}}
 .app main.tasksOff>aside{display:none}
 .app main.tasksOff{grid-template-columns:minmax(0,1fr)}
