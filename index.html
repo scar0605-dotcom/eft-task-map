@@ -129,7 +129,7 @@ body:not(.app) #view #pins .taskPoint{pointer-events:none}
 #wayDialog{background:#152125;color:#eee;border:1px solid #52656b;border-radius:12px;width:min(340px,95vw)}
 #wayForm{display:grid;gap:13px}#wayDialog::backdrop{background:#0006}
 #addWaypoint[aria-pressed=true]{background:#ffb65c;color:black}
-</style><dialog id="wayDialog"><form id="wayForm"><b id="wayTitle"></b><input id="wayName" aria-label="ピンの名前" maxlength="60"><label><input type="checkbox" id="wayTarget"> このピンを目的地にする</label><small>オレンジの方位磁針で撮影時の正面からの方向と直線距離を表示します。指定を外すと付近のスタッシュ案内に戻ります。</small><div class="row"><button type="button" id="wayDelete" style="color:#ff8888">削除</button><button type="button" onclick="this.closest('dialog').close()">取消</button><button style="background:#efbc77;color:black">保存</button></div></form></dialog><main><aside id="taskSide"><div class=row><b id=count></b><button id=storyTab style="padding:6px;color:#f1c57c;font-size:12px">ストーリー</button><button id=clear style="margin-left:auto" title="このMAPの選択を解除">解除</button></div>
+</style><dialog id="wayDialog"><form id="wayForm"><b id="wayTitle"></b><input id="wayName" aria-label="ピンの名前" maxlength="60"><label><input type="checkbox" id="wayTarget"> このピンを目的地にする</label><small id="wayLimit"></small><small>ピンと同じ色の方位磁針で撮影時の正面からの方向と直線距離を表示します。全ての指定を外すと付近のスタッシュ案内に戻ります。</small><div class="row"><button type="button" id="wayDelete" style="color:#ff8888">削除</button><button type="button" onclick="this.closest('dialog').close()">取消</button><button style="background:#efbc77;color:black">保存</button></div></form></dialog><main><aside id="taskSide"><div class=row><b id=count></b><button id=storyTab style="padding:6px;color:#f1c57c;font-size:12px">ストーリー</button><button id=clear style="margin-left:auto" title="このMAPの選択を解除">解除</button></div>
 <input type=search id=query placeholder="タスク名・目的・地名を検索">
 <div class=row><select id=trader style="flex:1;min-width:0"><option value="">全トレーダー</option></select><select id=filter><option>このMAP</option><option>全MAP</option><option>選択中</option><option>ストーリー</option></select></div>
 <label style="font-size:12px;color:#acbfbe">並び順<select id=sort style="flex:1;padding:6px"><option value="">標準</option><option value="low">トレーダーLL 低い順</option><option value="high">トレーダーLL 高い順</option><option value="kana">五十音順（タスク名）</option><option value="abc">英字順（A → Z）</option></select></label><div id=list></div></aside><section><nav id=tabs></nav><div id=bar><button id="addWaypoint" title="地図の右クリックでも追加できます">＋ ピン追加</button><button id="taskFold" aria-controls="taskSide">タスク</button><button id="lootFold" aria-controls="lootPanel">アイテム検索</button><button id="settingsFold" aria-controls="layerGroup">表示設定</button><select id=mapSelect aria-label="MAP選択"></select><select id=floor style="position:absolute;left:8px;top:8px;font-size:12px"></select><div id=layerGroup><button id=layerButton aria-label="表示設定：脱出地点（トランジット含む）、最寄りスタッシュ、隠しスタッシュ、AI SCAV、BOSS、PMC、プレイヤーSCAV">表示設定 ▾</button><div id=layerPanel hidden><div id=guides><label style="justify-content:space-between;color:#ffdda4">脱出地点<select id=exits aria-label="脱出地点" title="水色：PMC ／ 黄緑：SCAV ／ 白：共用。矢印は地図範囲外。利用条件はゲーム内で確認" style="font-size:12px;padding:6px;color:#ffdb8b;max-width:72%"><option value=pmc>PMC＋共用</option><option value=scav>SCAV＋共用</option><option value=normal>PMC＋SCAV＋共用</option><option value=transit>◆ トランジットのみ</option><option value=pmcT>PMC＋共用＋トランジット</option><option value=scavT>SCAV＋共用＋トランジット</option><option value=all>すべて（トランジット含む）</option><option value=off>非表示</option></select></label><div style="padding:8px 2px;color:#ffda63;font-size:12px">方位｜目的地ピン優先・スタッシュは100m以内</div><label><input type=checkbox id=cacheOn checked>メイン地図</label><small id=cacheNote></small></div>
@@ -344,7 +344,12 @@ return map=='factory'?[v,u]:[u,v]
 let routes={},placing=false,editing=null,routeVersion=0
 try{routes=JSON.parse(localStorage.atlasWaypoints||'{}')||{}}catch{}
 function route(){return routes[map]??={pins:[],goal:null}}
-function goal(){return route().pins.find(p=>p.id===route().goal)}
+const wayColors=['#ff9e31','#49e9ff','#ff79cd']
+function goals(){
+let r=route()
+if(!r.goals){r.goals=r.goal?[r.goal]:[];delete r.goal}
+return r.goals.map(id=>r.pins.find(p=>p.id===id)).filter(Boolean).slice(0,3)
+}
 function setPlacement(on){
 placing=on
 $('addWaypoint').textContent=on?'位置を選択中 ×':'＋ ピン追加'
@@ -358,7 +363,10 @@ setPlacement(false)
 editing=pin
 $('wayTitle').textContent=pin.id?'ピンを編集':'ピンを追加'
 $('wayName').value=pin.name
-$('wayTarget').checked=!pin.id||pin.id===route().goal
+let selected=goals(),active=selected.includes(pin),full=!active&&selected.length>=3
+$('wayTarget').checked=active||(!pin.id&&!full)
+$('wayTarget').disabled=full
+$('wayLimit').textContent=full?'案内中の3件から1件を解除すると、このピンを目的地にできます。':'案内中 '+selected.length+' / 3'
 $('wayDelete').hidden=!pin.id
 $('wayDialog').showModal()
 $('wayName').select()
@@ -390,14 +398,14 @@ e.preventDefault()
 let r=route(),p=editing
 if(!p.id){p.id=Date.now().toString(36);r.pins.push(p)}
 p.name=$('wayName').value.trim()||'ピン'
-if($('wayTarget').checked){r.goal=p.id;$('cacheOn').checked=true;saveMap()}
-else if(r.goal===p.id)r.goal=null
+if($('wayTarget').checked){if(!r.goals.includes(p.id)&&r.goals.length<3)r.goals.push(p.id);$('cacheOn').checked=true;saveMap()}
+else r.goals=r.goals.filter(id=>id!==p.id)
 commitRoute()
 }
 $('wayDelete').onclick=()=>{
 let r=route()
 r.pins=r.pins.filter(p=>p!==editing)
-if(r.goal===editing.id)r.goal=null
+r.goals=r.goals.filter(id=>id!==editing.id)
 commitRoute()
 }
 function paintWaypoints(){
@@ -409,7 +417,7 @@ let r=route()
 for(let p of r.pins){
 let el=plane.ownerDocument.createElement('button')
 el.className='waypoint'
-el.style.cssText='left:'+p.u*100+'%;top:'+p.v*100+'%;color:'+(p.id===r.goal?'#ff9e31':'#faf5df')
+el.style.cssText='left:'+p.u*100+'%;top:'+p.v*100+'%;color:'+(wayColors[goals().indexOf(p)]||'#faf5df')
 el.innerHTML='<svg viewBox="0 0 24 30" width="22" height="28"><path d="M12 29Q1 17 1 12A11 11 0 1 1 23 12Q23 17 12 29Z" fill="currentColor" stroke="#101619" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="#101619"/></svg><span></span>'
 el.lastChild.textContent=p.name
 el.title=p.name+' ｜ クリックで編集'
@@ -441,23 +449,44 @@ nearest={u,v,meters,bearing,delta}
 return nearest&&nearest.meters<=100.00000001?nearest:null
 }
 let compassWindow=null,lastCompass=''
-function updateDial(g,p){
-g.hidden=!p
-if(!p)return
-let {meters,delta}=p,path=g.querySelector('path')
-let tone=p.pin?'#ff9e31':'#fff'
-path.style.fill=g.querySelector('text').style.fill=g.querySelector('circle').style.stroke=g.querySelector('span').style.color=tone
-g.title=p.pin?goal().name:'最寄りスタッシュ'
-path.style.display=meters<1?'none':''
-path.setAttribute('transform','rotate('+delta+' 50 50)')
-g.querySelector('span').textContent=meters<1?'足元':Math.round(meters)+' m'
+function updateDial(g,items){
+g.hidden=!items.length
+if(!items.length){g.style.display='none';return}
+if(!g.firstElementChild.classList.contains('bearing')){
+let unit=g.ownerDocument.createElement('div')
+unit.className='bearing'
+unit.append(...g.children)
+g.append(unit)
+}
+while(g.children.length>items.length)g.lastElementChild.remove()
+while(g.children.length<items.length)g.append(g.firstElementChild.cloneNode(true))
+let detached=g.id==='dial'
+g.style.flexDirection='row'
+g.style.display='flex'
+g.style.gap='4px'
+g.style.width=detached?'94vw':'min(92%, '+(items.length*(miniDoc?62:80))+'px)'
+for(let [i,p] of items.entries()){
+let cell=g.children[i],path=cell.querySelector('path'),label=cell.querySelector('span')
+let tone=p.pin?wayColors[i]:'#fff'
+cell.style.cssText='min-width:0;text-align:center;width:'+(detached?'min(78vh, '+(90/items.length)+'vw)':'100%')
+cell.title=p.pin?p.name:'最寄りスタッシュ'
+path.style.fill=cell.querySelector('text').style.fill=cell.querySelector('circle').style.stroke=label.style.color=tone
+path.style.display=p.meters<1?'none':''
+path.setAttribute('transform','rotate('+(p.delta||0)+' 50 50)')
+label.style.display='block'
+if(detached){label.style.fontSize='min(11vh,'+(12/items.length)+'vw)';label.style.marginTop='-5%'}
+label.textContent=p.meters<1?'足元':Math.round(p.meters)+' m'
+}
 }
 function paintGuide(){
-let target=goal(),p=target?waypointBearing(target):nearestCache(),missing=p&&p.meters>=1&&!Number.isFinite(p.delta);if(missing)p=null
-updateDial($('cacheGuide'),$(miniDoc?'cacheMini':'cacheOn').checked?p:null)
+let targets=goals(),target=targets.length
+let items=target?targets.map(t=>{let p=waypointBearing(t);return p&&{...p,name:t.name}}).filter(Boolean):[nearestCache()].filter(Boolean)
+let missing=items.some(p=>p.meters>=1&&!Number.isFinite(p.delta))
+if(missing)items=[]
+updateDial($('cacheGuide'),$(miniDoc?'cacheMini':'cacheOn').checked?items:[])
 if(miniDoc||!$('cacheWindow').checked)return
-let info=!target&&!POI[map][0].length?'座標データなし':!posNow?'撮影待ち':missing?'向き不明・再撮影してください':!p?'100m以内に候補なし':''
-let signal=p?'dial '+Math.round(p.delta*100)+' '+(p.meters<1?0:Math.round(p.meters))+(p.pin?' pin':''):'dial hide'
+let info=!target&&!POI[map][0].length?'座標データなし':!posNow?'撮影待ち':missing?'向き不明・再撮影してください':!items.length?'100m以内に候補なし':''
+let signal=items.length?'dial '+items.map(p=>Math.round((p.delta||0)*100)+' '+(p.meters<1?0:Math.round(p.meters))+(p.pin?' pin':'')).join('|'):'dial hide'
 if(desktop){
 if(signal!==lastCompass)window.chrome.webview.postMessage(signal)
 lastCompass=signal
@@ -466,7 +495,7 @@ $('dialStatus').textContent=info||'表示中・ドラッグで移動'
 try{
 let d=compassWindow.document,g=d.getElementById('dial')
 if(!g)return
-updateDial(g,p)
+updateDial(g,items)
 d.getElementById('waiting').textContent=info
 }catch{compassWindow=null;$('cacheWindow').checked=false}
 }
@@ -485,7 +514,7 @@ $('cacheWindow').onchange=async()=>{
 if(!$('cacheWindow').checked){lastWasDial=false;return closeDial()}
 if(!desktop){
 let win
-try{win=await documentPictureInPicture.requestWindow({width:210,height:220,preferInitialWindowPlacement:false})}
+try{win=await documentPictureInPicture.requestWindow({width:Math.max(210,goals().length*150),height:220,preferInitialWindowPlacement:false})}
 catch{closeDial();$('dialStatus').textContent='最前面表示を開けません。PC版ChromeまたはEdgeでページを直接開いてください。';return}
 if(!$('cacheWindow').checked){win.close();return}
 lastWasDial=true
@@ -497,7 +526,7 @@ d.title='RAID ATLAS ｜ 方位'
 let style=d.createElement('style')
 style.textContent='body{margin:0;background:#182326;color:#cfdfdb;display:grid;place-items:center;height:100dvh;font:13px sans-serif;overflow:hidden}#dial,#waiting{grid-area:1/1;text-align:center}#dial{width:88vmin;filter:drop-shadow(0 0 1px black) drop-shadow(0 0 2px #000)}svg{display:block;width:100%}span{display:block;color:white;font:bold 10vmin Arial;margin-top:-7vmin}'
 d.head.append(style)
-let dial=$('cacheGuide').cloneNode(true);dial.id='dial';dial.hidden=true
+let dial=$('cacheGuide').cloneNode(true);dial.id='dial';dial.hidden=true;dial.style.display="none"
 let waiting=d.createElement('div');waiting.id='waiting'
 d.body.append(dial,waiting)
 win.addEventListener('pagehide',()=>{if(compassWindow===win){compassWindow=null;$('cacheWindow').checked=false;$('dialStatus').textContent=''}})
