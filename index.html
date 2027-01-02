@@ -118,7 +118,7 @@ body:not(.app) #view #pins .taskPoint{pointer-events:none}
 <p id=sizeLine hidden><label>サイズ<input type=range min=180 max=800 step=10 id=diameter value=360><output id=diameterVal></output></label></p>
 <div class=row><button id=miniFit>全体</button><button id=miniCenter>現在地</button><button id=miniMinus>−</button><button id=miniPlus>＋</button></div>
 <div id=browserKeys><p>小窓の表示切替　<button id=keyBind></button> <button id=keyReset>初期値</button></p><small id=keyNote></small><p><small>ボタンを押して変更。ブラウザの予約キーは動作しない場合があります。ゲーム操作中のキーは補助ツールで設定してください。</small></p></div>
-<div id=glass hidden><button id=capture>ゲーム映像を重ねる</button><p id=feedInfo style="color:#8be6d0"></p><small>小窓を開いてから、同じ画面でボーダーレス表示したゲームのウィンドウだけを選んでください。映像の上に地図を合成します。録画・送信は行いません。位置ずれや遅延が生じることがあります。小窓を閉じると合成も停止します。</small></div><p id=miniHelp style="font-size:13px;color:#c0d1d0">小窓にマウスを乗せると下部に操作ボタンが出ます。◎で現在地を中心に追従、⛶で全体表示。ブラウザ版は外枠が残り、映像を重ねない場合は濃さを下げると背景が黒くなります。</p>
+<div id=glass hidden><button id=capture>ゲーム映像を重ねる</button><p id=feedInfo style="color:#8be6d0"></p><small>小窓を開いてから、同じ画面でボーダーレス表示したゲームのウィンドウだけを選んでください。映像の上に地図を合成します。録画・送信は行いません。位置ずれや遅延が生じることがあります。小窓を閉じると合成も停止します。</small></div><p id=miniHelp style="font-size:13px;color:#c0d1d0">▁で折りたたみ、「開く」で復元。小窓にマウスを乗せると下部に操作ボタンが出ます。◎で現在地を中心に追従、⛶で全体表示。ブラウザ版は外枠が残り、映像を重ねない場合は濃さを下げると背景が黒くなります。</p>
 </dialog>
 <a class=wikiTop href="https://wikiwiki.jp/eft/" target="_blank">日本語Wiki ↗</a></header>
 <dialog id=locBox><div class=row><b>現在地とスクリーンショット</b><button style="margin-left:auto" onclick="this.closest('dialog').close()">閉じる</button></div><div id=shotStatus>MAPを選んでゲーム標準のスクショをドロップ。撮影時の位置を表示します。湧き・スタッシュは出現候補です。</div><div class=row><button id=shot>◎ 現在地を読込</button><button id=folder>フォルダ監視</button><button id=changeFolder hidden>変更</button><button id=forgetFolder hidden>設定削除</button><button id=resetPos hidden>位置を消す</button></div><p><small>ゲーム標準のスクリーンショットは地図に直接ドロップできます。位置は撮影時点のものです。</small></p><div style="border-top:1px solid #536058;padding:12px 0"><button id="cleanOpen">スクリーンショットの自動削除</button><div id="cleanPanel" hidden><p>Windows用の設定ファイルを作成します。現在のPCの設定はブラウザーから取得できません。</p><div class="row"><select id="cleanMode" aria-label="自動削除"><option value="on">有効にする</option><option value="off">停止する</option></select><span id="cleanTiming"><input type="number" id="cleanDays" min="1" max="365" value="1" style="width:70px" aria-label="実行間隔"> 日ごと　<input id="cleanTime" type="time" value="09:00" aria-label="実行時刻"></span></div><p>ドキュメント内の Escape from Tarkov / Screenshots 直下にある日時付きPNGを、当日分も含めてごみ箱へ移します。監視フォルダーとは独立しています。OneDriveの同期先にも反映されます。</p><button id="cleanGet">設定ファイルをダウンロード</button><p><small>保存した .ps1 を右クリック →「PowerShell で実行」→ 内容を確認して「はい」。ダウンロードだけでは適用されません。設定後はブラウザーを閉じても動作します。</small></p></div></div></dialog>
@@ -1340,10 +1340,12 @@ let round=$('shape').value==='round',opacity=+$('alpha').value,size=+$('diameter
 $('alphaVal').textContent=opacity+'%'
 $('diameterVal').textContent=size+'px'
 try{localStorage.miniPrefs=JSON.stringify([$('shape').value,opacity,size])}catch{}
-if(desktop)window.chrome.webview.postMessage('style '+Number(round)+' '+opacity+' '+size)
+let folded=pip&&!pip.closed&&pip.document.body.classList.contains('miniFolded')
+if(desktop)window.chrome.webview.postMessage(folded?'style 0 100 96 fold':'style '+Number(round)+' '+opacity+' '+size)
 if(!pip||pip.closed)return
 let view=pip.document.getElementById('view')
 if(!view)return
+if(folded)return
 view.style.setProperty('--mapOpacity',desktop?'1':String(opacity/100))
 view.classList.toggle('roundMini',round);view.style.clipPath=round?'circle(49.9% at center)':'none'
 view.style.width=view.style.height=round?'100vmin':'100%'
@@ -1352,7 +1354,7 @@ refreshMini()
 try{let a=JSON.parse(localStorage.miniPrefs);if(a){$('shape').value=a[0];$('alpha').value=a[1];$('diameter').value=a[2]}}catch{}
 if(desktop){
 $('sizeLine').hidden=false;$('alphaName').textContent='不透明度'
-$('miniHelp').textContent='小窓の下部にマウスを合わせ、◎で自分を中心に追従、⛶で全体表示。小窓をドラッグして移動。ホイールで拡大、Shift＋ドラッグで地図を移動します。数値を下げるとゲーム画面が透けます。'
+$('miniHelp').textContent='▁で折りたたみ、「開く」で復元。小窓の下部にマウスを合わせ、◎で自分を中心に追従、⛶で全体表示。小窓をドラッグして移動。ホイールで拡大、Shift＋ドラッグで地図を移動します。数値を下げるとゲーム画面が透けます。'
 }
 $('miniOptions').onclick=()=>$('miniSettings').showModal()
 for(let id of ['shape','alpha','diameter'])$(id).oninput=configure
@@ -1367,7 +1369,7 @@ queueMicrotask(()=>{pendingView=false;renderMini()})
 function renderMini(){
 if(!pip||pip.closed||miniDoc)return
 let d=pip.document,view=d.getElementById('view')
-if(!view||!view.clientWidth||!view.clientHeight)return
+if(!view||d.body.classList.contains('miniFolded')||!view.clientWidth||!view.clientHeight)return
 let original=[V,w,h,zoom,x,y],src=$('pic').src
 if(lastMap!=map||lastPos!==posNow){offsetX=offsetY=0;lastMap=map;lastPos=posNow}
 try{
@@ -1397,13 +1399,27 @@ for(let style of document.querySelectorAll('style'))d.head.append(style.cloneNod
 let css=d.createElement('style')
 css.textContent='body{height:100dvh;overflow:hidden}#view{height:100%;width:100%}#miniTitle{position:absolute;top:5px;left:6px;padding:3px 7px;background:#081416cc;border-radius:5px;font-size:11px;color:#ffe3ad;pointer-events:none;z-index:8}#tools{right:6px;bottom:6px;gap:3px;opacity:.7}#tools:hover{opacity:1}#tools button{padding:3px 7px;font-size:15px}.pin{min-width:23px;height:23px;font-size:10px;padding:0 3px;pointer-events:none}'
 css.textContent+='body{display:grid;place-items:center;background:black}#view{z-index:1;background:transparent}#pic,#spots,#pins{opacity:var(--mapOpacity,1)}#miniTitle{display:none!important}#view #tools{display:flex;gap:3px;right:auto;left:50%;bottom:6px;transform:translateX(-50%);opacity:0;pointer-events:none;transition:opacity .12s;background:#0c1519db;padding:3px;border:1px solid #52666c;border-radius:10px;z-index:20}#view.roundMini #tools{bottom:15%}#view:hover #tools,#tools:focus-visible{opacity:1;pointer-events:auto}#view #tools button{display:grid;place-items:center;padding:0;min-width:0;height:clamp(20px,9vmin,31px);width:clamp(20px,9vmin,31px);font:bold clamp(13px,6vmin,18px) Arial;line-height:1;color:white;background:#233337}#view #tools button:hover{background:#475f63}#view #tools button[aria-pressed=true]{color:#0a2520;background:#85f5d5}';d.head.append(css)
-d.body.innerHTML='<div id=view><div id=plane><img id=pic draggable=false><div id=pins></div><div id=crew></div><div id=here hidden></div></div><canvas id=spots></canvas><div id=cacheGuide hidden><svg viewBox="0 0 100 100" aria-label="目的地またはスタッシュへの方角"><circle cx="50" cy="50" r="36" fill="none" stroke="#fff" stroke-width="3.2"/><text x="50" y="10.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="900" fill="#fff">前</text><path d="M50 21 L66 74 L50 63 L34 74 Z" fill="#fff"/></svg><span></span></div><div id=miniTitle></div><div id=tools><button title="拡大">＋</button><button title="縮小">−</button><button title="自分を中心に追従" aria-label="自分を中心に追従">◎</button><button title="全体表示">⛶</button></div></div>'
+d.body.innerHTML='<div id=view><div id=plane><img id=pic draggable=false><div id=pins></div><div id=crew></div><div id=here hidden></div></div><canvas id=spots></canvas><div id=cacheGuide hidden><svg viewBox="0 0 100 100" aria-label="目的地またはスタッシュへの方角"><circle cx="50" cy="50" r="36" fill="none" stroke="#fff" stroke-width="3.2"/><text x="50" y="10.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="900" fill="#fff">前</text><path d="M50 21 L66 74 L50 63 L34 74 Z" fill="#fff"/></svg><span></span></div><div id=miniTitle></div><div id=tools><button title="拡大">＋</button><button title="縮小">−</button><button title="自分を中心に追従" aria-label="自分を中心に追従">◎</button><button title="全体表示">⛶</button><button title="ミニマップを折りたたむ" aria-label="ミニマップを折りたたむ">▁</button></div></div><button id="miniRestore" title="ミニマップを元に戻す">▣ 開く</button>'
+css.textContent+='#miniRestore{display:none}body.miniFolded{background:#102024;overflow:hidden}body.miniFolded #view,body.miniFolded video{display:none!important}body.miniFolded #miniRestore{display:block;position:fixed;inset:0;width:100%;height:100%;border:1px solid #68b9ad;color:#99ffe6;font:bold 14px sans-serif;background:#12262b;cursor:pointer;z-index:90}body.miniFolded #miniRestore:hover{background:#21464c}#view #tools:focus-within{opacity:1;pointer-events:auto}'
 configure();let view=d.getElementById('view')
 function resize(f){let next=Math.max(1,Math.min(16,pipScale*f));offsetX*=next/pipScale;offsetY*=next/pipScale;pipScale=next;saveMap();if(next===1)offsetX=offsetY=0;renderMini()}
 let buttons=view.querySelectorAll('#tools button')
 buttons[0].onclick=()=>resize(1.4);buttons[1].onclick=()=>resize(1/1.4)
 buttons[2].onclick=()=>{followMe=true;offsetX=offsetY=0;saveMap();renderMini()}
 buttons[3].onclick=()=>{followMe=false;resize(0)}
+let expandedSize
+function foldMini(fold){
+if(fold)expandedSize=[win.innerWidth,win.innerHeight]
+d.body.classList.toggle('miniFolded',fold)
+if(!desktop){
+let [width,height]=fold?[128,54]:expandedSize
+try{win.resizeBy(width-win.innerWidth,height-win.innerHeight)}catch{}
+}
+configure()
+if(!fold)win.requestAnimationFrame(refreshMini)
+}
+buttons[4].onclick=()=>foldMini(true)
+d.getElementById('miniRestore').onclick=()=>foldMini(false)
 view.onwheel=e=>{e.preventDefault();resize(e.deltaY<0?1.2:1/1.2)}
 bindPinMap(view);view.onpointerdown=e=>{if(e.button===2)return;if(e.target.closest('#tools'))return;if(desktop&&!e.shiftKey){window.chrome.webview.postMessage('move');return}if(e.target.closest('button'))return;view.setPointerCapture(e.pointerId);let a=e.clientX-offsetX,b=e.clientY-offsetY;view.onpointermove=p=>{offsetX=p.clientX-a;offsetY=p.clientY-b;renderMini()}}
 view.onlostpointercapture=()=>view.onpointermove=null
