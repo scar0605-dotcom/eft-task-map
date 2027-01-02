@@ -126,13 +126,13 @@ body:not(.app) #view #pins .taskPoint{pointer-events:none}
 #view.placing #plane *{pointer-events:none!important}#view.placing,#view.placing *:not(#tools *){cursor:crosshair!important}
 #view .waypoint{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;z-index:6;padding:0;background:none;border:none;height:28px;width:22px;min-height:0;overflow:visible;filter:drop-shadow(0 1px 2px #000)}
 .waypoint span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding:1px 5px;border-radius:4px;font:bold 12px sans-serif;background:#101619ed;max-width:145px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#wayDialog{background:#152125;color:#eee;border:1px solid #52656b;border-radius:12px;width:min(340px,95vw)}
-#wayForm{display:grid;gap:13px}#wayDialog::backdrop{background:#0006}
+
+#wayForm{display:grid;gap:13px}
 #addWaypoint[aria-pressed=true]{background:#ffb65c;color:black}
-</style><dialog id="wayDialog"><form id="wayForm"><b id="wayTitle"></b><input id="wayName" aria-label="ピンの名前" maxlength="60"><label><input type="checkbox" id="wayTarget"> このピンを目的地にする</label><small id="wayLimit"></small><small>ピンと同じ色の方位磁針で撮影時の正面からの方向と直線距離を表示します。100m以内の最寄りスタッシュは白い方位磁針で別に表示します。</small><div class="row"><button type="button" id="wayDelete" style="color:#ff8888">削除</button><button type="button" onclick="this.closest('dialog').close()">取消</button><button style="background:#efbc77;color:black">保存</button></div></form></dialog><main><aside id="taskSide"><div class=row><b id=count></b><button id=storyTab style="padding:6px;color:#f1c57c;font-size:12px">ストーリー</button><button id=clear style="margin-left:auto" title="このMAPの選択を解除">解除</button></div>
+</style><main><aside id="taskSide"><div class=row><b id=count></b><button id=storyTab style="padding:6px;color:#f1c57c;font-size:12px">ストーリー</button><button id=clear style="margin-left:auto" title="このMAPの選択を解除">解除</button></div>
 <input type=search id=query placeholder="タスク名・目的・地名を検索">
 <div class=row><select id=trader style="flex:1;min-width:0"><option value="">全トレーダー</option></select><select id=filter><option>このMAP</option><option>全MAP</option><option>選択中</option><option>ストーリー</option></select></div>
-<label style="font-size:12px;color:#acbfbe">並び順<select id=sort style="flex:1;padding:6px"><option value="">標準</option><option value="low">トレーダーLL 低い順</option><option value="high">トレーダーLL 高い順</option><option value="kana">五十音順（タスク名）</option><option value="abc">英字順（A → Z）</option></select></label><div id=list></div></aside><section><nav id=tabs></nav><div id=bar><button id="addWaypoint" title="地図の右クリックでも追加できます">＋ ピン追加</button><button id="taskFold" aria-controls="taskSide">タスク</button><button id="lootFold" aria-controls="lootPanel">アイテム検索</button><button id="settingsFold" aria-controls="layerGroup">表示設定</button><select id=mapSelect aria-label="MAP選択"></select><select id=floor style="position:absolute;left:8px;top:8px;font-size:12px"></select><div id=layerGroup><button id=layerButton aria-label="表示設定：脱出地点（トランジット含む）、最寄りスタッシュ、隠しスタッシュ、AI SCAV、BOSS、PMC、プレイヤーSCAV">表示設定 ▾</button><div id=layerPanel hidden><div id=guides><label style="justify-content:space-between;color:#ffdda4">脱出地点<select id=exits aria-label="脱出地点" title="水色：PMC ／ 黄緑：SCAV ／ 白：共用。矢印は地図範囲外。利用条件はゲーム内で確認" style="font-size:12px;padding:6px;color:#ffdb8b;max-width:72%"><option value=pmc>PMC＋共用</option><option value=scav>SCAV＋共用</option><option value=normal>PMC＋SCAV＋共用</option><option value=transit>◆ トランジットのみ</option><option value=pmcT>PMC＋共用＋トランジット</option><option value=scavT>SCAV＋共用＋トランジット</option><option value=all>すべて（トランジット含む）</option><option value=off>非表示</option></select></label><div style="padding:8px 2px;color:#ffda63;font-size:12px">方位｜目的地ピン3件＋スタッシュ（100m以内）</div><label><input type=checkbox id=cacheOn checked>メイン地図</label><small id=cacheNote></small></div>
+<label style="font-size:12px;color:#acbfbe">並び順<select id=sort style="flex:1;padding:6px"><option value="">標準</option><option value="low">トレーダーLL 低い順</option><option value="high">トレーダーLL 高い順</option><option value="kana">五十音順（タスク名）</option><option value="abc">英字順（A → Z）</option></select></label><div id=list></div></aside><section><nav id=tabs></nav><div id=bar><button id="addWaypoint" title="右クリックで追加・削除、左長押しで移動。パーティ全体で3本まで">＋ ピン追加</button><button id="taskFold" aria-controls="taskSide">タスク</button><button id="lootFold" aria-controls="lootPanel">アイテム検索</button><button id="settingsFold" aria-controls="layerGroup">表示設定</button><select id=mapSelect aria-label="MAP選択"></select><select id=floor style="position:absolute;left:8px;top:8px;font-size:12px"></select><div id=layerGroup><button id=layerButton aria-label="表示設定：脱出地点（トランジット含む）、最寄りスタッシュ、隠しスタッシュ、AI SCAV、BOSS、PMC、プレイヤーSCAV">表示設定 ▾</button><div id=layerPanel hidden><div id=guides><label style="justify-content:space-between;color:#ffdda4">脱出地点<select id=exits aria-label="脱出地点" title="水色：PMC ／ 黄緑：SCAV ／ 白：共用。矢印は地図範囲外。利用条件はゲーム内で確認" style="font-size:12px;padding:6px;color:#ffdb8b;max-width:72%"><option value=pmc>PMC＋共用</option><option value=scav>SCAV＋共用</option><option value=normal>PMC＋SCAV＋共用</option><option value=transit>◆ トランジットのみ</option><option value=pmcT>PMC＋共用＋トランジット</option><option value=scavT>SCAV＋共用＋トランジット</option><option value=all>すべて（トランジット含む）</option><option value=off>非表示</option></select></label><div style="padding:8px 2px;color:#ffda63;font-size:12px">方位｜ピン＋スタッシュ（100m以内）</div><small>地図・小窓で右クリックしてピン追加／削除。左長押しで移動。パーティでは全員で3本まで共有します。</small><label><input type=checkbox id=cacheOn checked>メイン地図</label><small id=cacheNote></small></div>
 <div id=layers><label style="color:#ff85aa;--c:#ff5681"><input type=checkbox id=bossOn> BOSS・UNTAR</label><input type=file id=file hidden accept="image/*"></div><div id=bossBar style="display:flex;gap:14px;overflow:auto;white-space:nowrap;font-size:12px;margin:0 12px"></div><small>UNTAR（国連兵）はシーズンの出現候補です。アイテム以外の表示設定はMAP別に保存されます。</small></div></div></div>
 <div id=teamRibbon></div>
 <div id=view><div id=plane><img id=pic draggable=false><div id=pins></div><div id=crew></div><div id=here hidden></div></div><canvas id=spots></canvas><div id=cacheGuide hidden><svg viewBox="0 0 100 100" aria-label="目的地またはスタッシュへの方角"><circle cx="50" cy="50" r="36" fill="none" stroke="#fff" stroke-width="3.2"/><text x="50" y="10.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="900" fill="#fff">前</text><path d="M50 21 L66 74 L50 63 L34 74 Z" fill="#fff"/></svg><span></span></div><div id=tools><button id=plus>＋</button><button id=minus>−</button><button id=fit title="全体表示">⛶</button></div><div hidden id=tip></div></div><div id=statusbar><div id=legend></div><span id=miniStatus></span><button id=aboutBtn>凡例・出典</button></div>
@@ -341,14 +341,40 @@ function xy(X,Z){
 let b=M[map],u=(X-b.x)/(b.X-b.x),v=(Z-b.z)/(b.Z-b.z)
 return map=='factory'?[v,u]:[u,v]
 }
-let routes={},placing=false,editing=null,routeVersion=0
-try{routes=JSON.parse(localStorage.atlasWaypoints||'{}')||{}}catch{}
-function route(){return routes[map]??={pins:[],goal:null}}
+let routes={},placing=false,routeVersion=0
 const wayColors=['#ff9e31','#49e9ff','#ff79cd']
-function goals(){
-let r=route()
-if(!r.goals){r.goals=r.goal?[r.goal]:[];delete r.goal}
-return r.goals.map(id=>r.pins.find(p=>p.id===id)).filter(Boolean).slice(0,3)
+try{routes=JSON.parse(localStorage.atlasPinSlots||'{}')
+if(!localStorage.atlasPinSlots){
+for(let [k,r] of Object.entries(JSON.parse(localStorage.atlasWaypoints||'{}'))){
+let ids=r.goals||[r.goal]
+routes[k]=[...new Set([...ids.map(id=>r.pins.find(p=>p.id===id)),...r.pins].filter(Boolean))].slice(0,3).map(({u,v})=>({k,u,v}))
+}
+localStorage.atlasPinSlots=JSON.stringify(routes)
+}}catch{routes={}}
+function slots(){return party?party.slots:(routes[map]??=[])}
+function goals(){return slots().map((p,i)=>p?.k===map?{...p,slot:i,name:'ピン '+(i+1)}:null).filter(Boolean)}
+function mergePins(room,remote){
+if(!Array.isArray(remote)||remote.length>3)return
+remote.forEach((p,i)=>{
+if(!p||!Number.isSafeInteger(p.rev)||p.rev<1||p.rev>1e12||typeof p.by!=='string'||p.by.length>50)return
+if(p.k!==null&&(!keys.includes(p.k)||![p.u,p.v].every(v=>Number.isFinite(v)&&v>=0&&v<=1)))return
+let old=room.slots[i]
+if(!old||p.rev>old.rev||p.rev===old.rev&&p.by>old.by){
+room.slots[i]={k:p.k,u:p.u,v:p.v,rev:p.rev,by:p.by}
+routeVersion++
+}
+})
+}
+function putPin(i,pt){
+let arr=slots()
+if(party){
+arr[i]={...(pt||{k:null}),by:party.id,rev:(arr[i]?.rev||0)+1}
+transmit()
+}else{
+arr[i]=pt
+try{localStorage.atlasPinSlots=JSON.stringify(routes)}catch{}
+}
+routeVersion++;paint()
 }
 function setPlacement(on){
 placing=on
@@ -358,71 +384,75 @@ V.classList.toggle('placing',on)
 }
 $('addWaypoint').onclick=()=>setPlacement(!placing)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&placing)setPlacement(false)})
-function editWaypoint(pin){
-setPlacement(false)
-editing=pin
-$('wayTitle').textContent=pin.id?'ピンを編集':'ピンを追加'
-$('wayName').value=pin.name
-let selected=goals(),active=selected.includes(pin),full=!active&&selected.length>=3
-$('wayTarget').checked=active||(!pin.id&&!full)
-$('wayTarget').disabled=full
-$('wayLimit').textContent=full?'案内中の3件から1件を解除すると、このピンを目的地にできます。':'案内中 '+selected.length+' / 3'
-$('wayDelete').hidden=!pin.id
-$('wayDialog').showModal()
-$('wayName').select()
-}
-function pointAt(e){
-let r=$('plane').getBoundingClientRect()
-if(!r.width||!r.height)return
+function pointAt(e,view){
+let r=view.querySelector('#plane').getBoundingClientRect()
 let u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height
-if(u<0||u>1||v<0||v>1)return
-editWaypoint({u,v,name:'ピン '+(route().pins.length+1)})
+return u>=0&&u<=1&&v>=0&&v<=1?{k:map,u,v}:null
 }
-V.addEventListener('contextmenu',e=>{
-if(e.target.closest('#tools,#tip,select'))return
+function pinNotice(view,msg){
+let box=view.ownerDocument.createElement('div')
+box.style.cssText='position:absolute;bottom:20%;left:50%;transform:translateX(-50%);background:#10191fee;border:1px solid #ffb65c;border-radius:8px;padding:8px;color:white;font-size:12px;pointer-events:none;z-index:30;width:max-content;max-width:90%'
+box.textContent=msg;view.append(box);setTimeout(()=>box.remove(),3200)
+}
+function addPin(e,view){
+let p=pointAt(e,view)
+if(!p)return
+setPlacement(false)
+let i=[0,1,2].find(n=>!slots()[n]?.k)
+if(i===undefined)return pinNotice(view,'ピンは合計3本まで。ピンを右クリックで削除。使用中：'+[...new Set(slots().map(t=>names(t.k)))].join('、'))
+putPin(i,p)
+}
+function bindPinMap(view){
+view.addEventListener('contextmenu',e=>{
 e.preventDefault()
-if(!e.target.closest('.waypoint'))pointAt(e)
-})
+if(e.target.closest('#tools,#tip,select'))return
+let pin=e.target.closest('.waypoint')
+if(pin)putPin(+pin.dataset.slot,null)
+else addPin(e,view)
+},true)
+}
+bindPinMap(V)
 V.addEventListener('click',e=>{
 if(!placing||e.target.closest('#tools,select'))return
-e.stopImmediatePropagation();e.preventDefault();pointAt(e)
+e.stopImmediatePropagation();e.preventDefault();addPin(e,V)
 },true)
-function commitRoute(){
-try{localStorage.atlasWaypoints=JSON.stringify(routes)}catch{alert('ピンを保存できませんでした。今回のみ表示します。')}
-routeVersion++
-$('wayDialog').close()
-paint()
-}
-$('wayForm').onsubmit=e=>{
+function bindPinDrag(el,p,view){
+el.onpointerdown=e=>{
+e.stopPropagation()
+if(e.button!==0)return
 e.preventDefault()
-let r=route(),p=editing
-if(!p.id){p.id=Date.now().toString(36);r.pins.push(p)}
-p.name=$('wayName').value.trim()||'ピン'
-if($('wayTarget').checked){if(!r.goals.includes(p.id)&&r.goals.length<3)r.goals.push(p.id);$('cacheOn').checked=true;saveMap()}
-else r.goals=r.goals.filter(id=>id!==p.id)
-commitRoute()
+let original=slots()[p.slot],held=false,pt=null
+el.setPointerCapture(e.pointerId)
+let timer=setTimeout(()=>{held=true;el.style.cursor='grabbing';el.style.filter='drop-shadow(0 0 6px white)'},350)
+el.onpointermove=m=>{
+if(!held)return
+pt=pointAt(m,view)
+if(pt){el.style.left=pt.u*100+'%';el.style.top=pt.v*100+'%'}
 }
-$('wayDelete').onclick=()=>{
-let r=route()
-r.pins=r.pins.filter(p=>p!==editing)
-r.goals=r.goals.filter(id=>id!==editing.id)
-commitRoute()
+function finish(up){
+clearTimeout(timer)
+el.onpointermove=el.onpointerup=el.onlostpointercapture=el.onpointercancel=null
+el.style.cursor=el.style.filter=''
+el.style.left=p.u*100+'%';el.style.top=p.v*100+'%'
+if(up&&held&&pt&&slots()[p.slot]===original)putPin(p.slot,pt)
+}
+el.onpointerup=()=>finish(true)
+el.onpointercancel=el.onlostpointercapture=()=>finish(false)
+}
 }
 function paintWaypoints(){
 let plane=$('plane'),key=map+':'+routeVersion
 if(plane.dataset.ways===key)return
 plane.dataset.ways=key
 plane.querySelectorAll('.waypoint').forEach(el=>el.remove())
-let r=route()
-for(let p of r.pins){
+for(let p of goals()){
 let el=plane.ownerDocument.createElement('button')
 el.className='waypoint'
-el.style.cssText='left:'+p.u*100+'%;top:'+p.v*100+'%;color:'+(wayColors[goals().indexOf(p)]||'#faf5df')
-el.innerHTML='<svg viewBox="0 0 24 30" width="22" height="28"><path d="M12 29Q1 17 1 12A11 11 0 1 1 23 12Q23 17 12 29Z" fill="currentColor" stroke="#101619" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="#101619"/></svg><span></span>'
-el.lastChild.textContent=p.name
-el.title=p.name+' ｜ クリックで編集'
-if(!miniDoc)el.onclick=()=>editWaypoint(p)
-else el.style.pointerEvents='none'
+el.dataset.slot=p.slot
+el.style.cssText='touch-action:none;left:'+p.u*100+'%;top:'+p.v*100+'%;color:'+wayColors[p.slot]
+el.innerHTML='<svg viewBox="0 0 24 30" width="22" height="28"><path d="M12 29Q1 17 1 12A11 11 0 1 1 23 12Q23 17 12 29Z" fill="currentColor" stroke="#101619" stroke-width="2"/><text x="12" y="16" fill="#101619" text-anchor="middle" font-size="13" font-weight="bold">'+(p.slot+1)+'</text></svg>'
+el.title=p.name+' ｜ 左長押しで移動・右クリックで削除'
+bindPinDrag(el,p,V)
 plane.append(el)
 }
 }
@@ -467,7 +497,7 @@ g.style.gap='4px'
 g.style.width=detached?'94vw':'min(92%, '+(items.length*(miniDoc?62:80))+'px)'
 for(let [i,p] of items.entries()){
 let cell=g.children[i],path=cell.querySelector('path'),label=cell.querySelector('span')
-let tone=p.pin?wayColors[i]:'#fff'
+let tone=p.pin?wayColors[p.slot]:'#fff'
 cell.style.cssText='min-width:0;text-align:center;width:'+(detached?'min(78vh, '+(90/items.length)+'vw)':'100%')
 cell.title=p.pin?p.name:'最寄りスタッシュ'
 path.style.fill=cell.querySelector('text').style.fill=cell.querySelector('circle').style.stroke=label.style.color=tone
@@ -480,7 +510,7 @@ label.textContent=p.meters<1?'足元':Math.round(p.meters)+' m'
 }
 function paintGuide(){
 let targets=goals(),target=targets.length
-let items=targets.map(t=>{let p=waypointBearing(t);return p&&{...p,name:t.name}}).filter(Boolean)
+let items=targets.map(t=>{let p=waypointBearing(t);return p&&{...p,slot:t.slot,name:t.name}}).filter(Boolean)
 let stash=nearestCache()
 if(stash)items.push(stash)
 let missing=items.some(p=>p.meters>=1&&!Number.isFinite(p.delta))
@@ -488,7 +518,7 @@ if(missing)items=[]
 updateDial($('cacheGuide'),$(miniDoc?'cacheMini':'cacheOn').checked?items:[])
 if(miniDoc||!$('cacheWindow').checked)return
 let info=!target&&!POI[map][0].length?'座標データなし':!posNow?'撮影待ち':missing?'向き不明・再撮影してください':!items.length?'100m以内に候補なし':''
-let signal=items.length?'dial '+items.map(p=>Math.round((p.delta||0)*100)+' '+(p.meters<1?0:Math.round(p.meters))+(p.pin?' pin':'')).join('|'):'dial hide'
+let signal=items.length?'dial '+items.map(p=>Math.round((p.delta||0)*100)+' '+(p.meters<1?0:Math.round(p.meters))+(p.pin?' pin'+p.slot:'')).join('|'):'dial hide'
 if(desktop){
 if(signal!==lastCompass)window.chrome.webview.postMessage(signal)
 lastCompass=signal
@@ -941,12 +971,12 @@ $('members').textContent=rows.join('  /  ')||'仲間の参加を待っていま�
 function statusText(s){teamState=s;$('teamState').textContent=s;ribbon()}
 const roomSlot='raidParty:'+location.pathname
 function remember(r){
-try{sessionStorage.setItem(roomSlot,JSON.stringify({code:r.code,nick:r.nick,id:r.id,seq:r.seq,pos:posNow,map}))}catch{}
+try{sessionStorage.setItem(roomSlot,JSON.stringify({code:r.code,nick:r.nick,id:r.id,seq:r.seq,slots:r.slots,pos:posNow,map}))}catch{}
 }
 async function transmit(type='update',room=party){
 if(room&&type!='leave')remember(room);if(!room?.client.connected)return
 let iv=crypto.getRandomValues(new Uint8Array(12))
-let data={id:room.id,nick:room.nick,type,pos:posNow,stamp:Date.now(),seq:++room.seq};if(type!='leave')remember(room)
+let data={id:room.id,nick:room.nick,type,slots:room.slots,pos:posNow,stamp:Date.now(),seq:++room.seq};if(type!='leave')remember(room)
 let enc=await crypto.subtle.encrypt({name:'AES-GCM',iv},room.key,encoder.encode(JSON.stringify(data)))
 if(room===party||type=='leave')room.client.publish(room.topic,b64(iv)+'.'+b64(new Uint8Array(enc)))
 }
@@ -958,7 +988,7 @@ let m=JSON.parse(decoder.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b
 if(room!==party||m.id===room.id||typeof m.id!='string'||typeof m.nick!='string'||m.nick.length>16||!Number.isFinite(m.stamp)||Math.abs(Date.now()-m.stamp)>120000||!Number.isSafeInteger(m.seq)||m.seq<=(room.seqMap.get(m.id)||0))return
 let p=m.pos
 if(p&&(!keys.includes(p.k)||![p.u,p.v].every(n=>Number.isFinite(n)&&n>=0&&n<=1)||!Number.isFinite(p.time)))return
-room.seqMap.set(m.id,m.seq)
+room.seqMap.set(m.id,m.seq);mergePins(room,m.slots);remember(room)
 if(m.type=='leave')members.delete(m.id)
 else{
 if(members.size>=24&&!members.has(m.id))return
@@ -978,9 +1008,9 @@ let raw=bytes(code),key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,
 let topic='raidatlas/v1/'+b64(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)))
 if(party)return
 let client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:5000,connectTimeout:12000,keepalive:30,resubscribe:false,clientId:'ra'+b64(crypto.getRandomValues(new Uint8Array(12)))})
-let room=party={id:saved?.id||crypto.randomUUID(),code,client,nick,key,topic,seq:saved?.seq||0,seqMap:new Map()};remember(room)
+let room=party={id:saved?.id||crypto.randomUUID(),code,client,nick,key,topic,seq:saved?.seq||0,seqMap:new Map(),slots:[]};mergePins(room,saved?.slots);routeVersion++;remember(room);paint()
 $('setup').hidden=true;$('connected').hidden=false
-$('shareUrl').value=(desktop?'https://scar0605-dotcom.github.io/eft-task-map/':location.origin+location.pathname)+'#r='+code+'&map='+map
+$('shareUrl').value=(desktop?'https://workun-apps.github.io/eft-task-map/':location.origin+location.pathname)+'#r='+code+'&map='+map
 statusText('接続中…')
 client.on('connect',()=>client.subscribe(topic,{},(e,grants)=>{
 if(party!==room)return
@@ -1000,7 +1030,7 @@ $('copyRoom').onclick=async()=>{try{await navigator.clipboard.writeText($('share
 $('leaveRoom').onclick=()=>{
 let old=party;if(!old)return
 try{sessionStorage.removeItem(roomSlot)}catch{};transmit('leave',old).finally(()=>old.client.end())
-party=null;members.clear();$('setup').hidden=false;$('connected').hidden=true;$('invite').value='';$('shareUrl').value='';statusText('退出しました');paint()
+party=null;routeVersion++;members.clear();$('setup').hidden=false;$('connected').hidden=true;$('invite').value='';$('shareUrl').value='';statusText('退出しました');paint()
 }
 $('angle').oninput=e=>{fov=+e.target.value;$('degrees').textContent=fov+'°';paint()}
 setInterval(()=>{if(!party)return;for(let [id,m] of members)if(Date.now()-m.last>100000)members.delete(id);transmit();ribbon();paint()},25000)
@@ -1375,7 +1405,7 @@ buttons[0].onclick=()=>resize(1.4);buttons[1].onclick=()=>resize(1/1.4)
 buttons[2].onclick=()=>{followMe=true;offsetX=offsetY=0;saveMap();renderMini()}
 buttons[3].onclick=()=>{followMe=false;resize(0)}
 view.onwheel=e=>{e.preventDefault();resize(e.deltaY<0?1.2:1/1.2)}
-view.onpointerdown=e=>{if(e.target.closest('#tools'))return;if(desktop&&!e.shiftKey){window.chrome.webview.postMessage('move');return}if(e.target.closest('button'))return;view.setPointerCapture(e.pointerId);let a=e.clientX-offsetX,b=e.clientY-offsetY;view.onpointermove=p=>{offsetX=p.clientX-a;offsetY=p.clientY-b;renderMini()}}
+bindPinMap(view);view.onpointerdown=e=>{if(e.button===2)return;if(e.target.closest('#tools'))return;if(desktop&&!e.shiftKey){window.chrome.webview.postMessage('move');return}if(e.target.closest('button'))return;view.setPointerCapture(e.pointerId);let a=e.clientX-offsetX,b=e.clientY-offsetY;view.onpointermove=p=>{offsetX=p.clientX-a;offsetY=p.clientY-b;renderMini()}}
 view.onlostpointercapture=()=>view.onpointermove=null
 win.addEventListener('keydown',overlayKey);win.addEventListener('resize',refreshMini)
 win.addEventListener('pagehide',()=>{if(pip===win){pip=null;stopFeed();$('overlay').textContent='▣ オーバーレイ'}})
