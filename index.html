@@ -1389,7 +1389,7 @@ $('overlay').onclick=async()=>{
 if(pip&&!pip.closed){pip.close();return}
 if(!desktop&&!window.documentPictureInPicture){alert('オーバーレイはPC版ChromeまたはEdgeでこのページを直接開いてご利用ください。');return}
 try{
-let win=desktop?window.open('about:blank','_blank'):await documentPictureInPicture.requestWindow({width:400,height:400,preferInitialWindowPlacement:false})
+let win=desktop?window.open('about:blank','_blank'):await documentPictureInPicture.requestWindow({width:400,height:400,disallowReturnToOpener:true,preferInitialWindowPlacement:false})
 if(desktop){for(let i=0;i<100&&!win?.document?.body;i++)await new Promise(r=>setTimeout(r,30))}
 lastWasDial=false
 pip=win
@@ -1419,6 +1419,15 @@ configure()
 if(!fold)win.requestAnimationFrame(refreshMini)
 }
 buttons[4].onclick=()=>foldMini(true)
+if(!desktop){
+let actions=d.createElement('div'),back=d.createElement('button')
+actions.id='miniActions'
+back.textContent='タブに戻る'
+back.onclick=()=>{window.focus();win.close()}
+actions.append(back,buttons[4])
+d.body.append(actions)
+css.textContent+='#miniActions{display:flex;position:fixed;right:5px;top:5px;gap:3px;z-index:70;opacity:0;transition:opacity .12s}body:hover #miniActions,#miniActions:focus-within{opacity:1}#miniActions button{font:bold 12px sans-serif;color:white;background:#15242bf5;border:1px solid #648186;border-radius:6px;height:28px;padding:0 9px;cursor:pointer}#miniActions button:last-child{font-size:16px;padding-bottom:6px}#miniActions button:hover{background:#38555c}body.miniFolded #miniActions{display:none}'
+}
 d.getElementById('miniRestore').onclick=()=>foldMini(false)
 view.onwheel=e=>{e.preventDefault();resize(e.deltaY<0?1.2:1/1.2)}
 bindPinMap(view);view.onpointerdown=e=>{if(e.button===2)return;if(e.target.closest('#tools'))return;if(desktop&&!e.shiftKey){window.chrome.webview.postMessage('move');return}if(e.target.closest('button'))return;view.setPointerCapture(e.pointerId);let a=e.clientX-offsetX,b=e.clientY-offsetY;view.onpointermove=p=>{offsetX=p.clientX-a;offsetY=p.clientY-b;renderMini()}}
